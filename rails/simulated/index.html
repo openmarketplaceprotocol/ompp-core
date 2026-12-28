@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The simulated rail – Open Marketplace Protocol</title>
+<meta name="description" content="The simulated rail of the Open Marketplace Protocol 0.1. It moves no money.">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../index.html"><img src="../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../spec/0.1/">Specification</a></li><li><a href="../../schemas/0.1/">Schemas</a></li><li><a href="../../profiles/">Profiles</a></li><li><a href="../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1>The simulated rail</h1>
+<p class="identifier">Identifier: <code>https://openmarketplaceprotocol.org/rails/simulated</code></p>
+<p>A rail is how a payment under a contract is carried out. This is one of the two rails of version 0.1, and neither moves money. The specification says:</p>
+<blockquote><p>The rails of v0.1 are <strong><code>https://openmarketplaceprotocol.org/rails/simulated</code></strong> and
+<strong><code>https://openmarketplaceprotocol.org/rails/mock-psp</code></strong>. Neither contacts anybody or moves
+anything; their records carry <code>&quot;simulated&quot;: true</code>. A node MUST NOT label a record from them
+otherwise. The second is a mock of a payment provider and exists to exercise what follows.</p>
+</blockquote>
+<p>Read on in the <a href="../../spec/0.1/#96-paying">specification, 9.6 Paying</a>. The other rail: <a href="../mock-psp/">the mock of a payment provider</a>.</p>
+</main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

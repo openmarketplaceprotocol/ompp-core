@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile sealed-bid/0.1 – Open Marketplace Protocol</title>
+<meta name="description" content="Sealed-bid auction with one award: the lowest amount wins a request, the highest an offer">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="icon" href="../../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../../index.html"><img src="../../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../../spec/0.1/">Specification</a></li><li><a href="../../../schemas/0.1/">Schemas</a></li><li><a href="../../" aria-current="page">Profiles</a></li><li><a href="../../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1 id="profile-sealed-bid01">Profile sealed-bid/0.1</h1>
+<p><strong>Identifier:</strong> <code>https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1</code> · <strong>Kind:</strong> mechanism · <strong>Rules:</strong> R1–R11 · <strong>Status:</strong> draft</p>
+<p>An auction with one award. Every bidder states one amount without seeing any other. After the
+close the best bid, and only that one, can be accepted: for a <strong>request</strong> the lowest amount, for
+an <strong>offer</strong> the highest. A node may offer this profile only if it implements all eleven rules.
+A listing under it names the profile in <code>critical</code> (specification §10.7), so a node that does
+not implement the rules refuses to host it.</p>
+<p>What it is not: no open bidding, no second price, no secret reserve, no award of several units,
+no comparison on anything but one amount. Those would be other profiles.</p>
+<h2 id="listing">Listing</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>closes_at</code></td>
+<td>Bids are recorded before this instant, by the host's clock</td>
+</tr>
+<tr>
+<td><code>award_by</code></td>
+<td>The award can be made from <code>closes_at</code> until this instant. Every bid is valid at least that long</td>
+</tr>
+<tr>
+<td><code>price_obligation</code></td>
+<td>The id of the obligation in the template whose amount is the bid</td>
+</tr>
+<tr>
+<td><code>reserve_minor</code></td>
+<td>Optional. For a request the highest amount the owner takes, for an offer the lowest. It is public</td>
+</tr>
+<tr>
+<td><code>template</code></td>
+<td>The terms of the contract (specification §8.4) with two things left out: the bidder, and <code>amount_minor</code> of the price obligation</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>&quot;profiles&quot;: { &quot;https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1&quot;: {
+  &quot;closes_at&quot;: &quot;2027-03-01T12:00:00Z&quot;, &quot;award_by&quot;: &quot;2027-03-08T12:00:00Z&quot;,
+  &quot;price_obligation&quot;: &quot;payment&quot;, &quot;reserve_minor&quot;: 500000,
+  &quot;template&quot;: {
+    &quot;customer&quot;: &quot;did:key:z6Mk…owner&quot;, &quot;title&quot;: &quot;Roof survey&quot;, &quot;units&quot;: 1, &quot;currency&quot;: &quot;EUR&quot;,
+    &quot;rail&quot;: &quot;https://openmarketplaceprotocol.org/rails/simulated&quot;,
+    &quot;obligations&quot;: [
+      { &quot;id&quot;: &quot;work&quot;, &quot;kind&quot;: &quot;deliver&quot;, &quot;debtor&quot;: &quot;provider&quot;, &quot;what&quot;: &quot;Survey report&quot; },
+      { &quot;id&quot;: &quot;payment&quot;, &quot;kind&quot;: &quot;pay&quot;, &quot;debtor&quot;: &quot;customer&quot;, &quot;after&quot;: [&quot;work&quot;] }
+    ],
+    &quot;cancellation&quot;: { &quot;by&quot;: &quot;none&quot; }
+  } } },
+&quot;critical&quot;: [&quot;https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1&quot;]
+</code></pre>
+<h2 id="a-bid">A bid</h2>
+<p>A bid is a <code>proposal.submit</code> whose terms are the template with three things filled in: the
+bidder in the open role (<code>provider</code> on a request, <code>customer</code> on an offer), <code>amount_minor</code> of
+the price obligation, and, where the rail asks for it, the bidder's own entry in <code>payout</code>.
+Because nothing else differs, bids are compared by one number. A bidder replaces its bid by a
+new proposal in its thread and withdraws it with <code>proposal.withdraw</code>, both before the close.</p>
+<h2 id="rules">Rules</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>On</th>
+<th>Refuses with</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R1 well formed</strong></td>
+<td><code>listing.publish</code></td>
+<td><code>terms_invalid</code></td>
+<td>The auction is not well formed: <code>closes_at</code> not in the future; <code>award_by</code> not after it, after the listing's <code>valid_until</code>, or further away than a proposal can stay valid at the host; more than one unit; a template that leaves open anything but the bidder and the amount, does not name the owner in its role, or whose price obligation is not a payment by the customer</td>
+</tr>
+<tr>
+<td><strong>R2 fixed once bid on</strong></td>
+<td><code>listing.publish</code></td>
+<td><code>invalid_state</code></td>
+<td>A revision, once a bid is on record</td>
+</tr>
+<tr>
+<td><strong>R3 closed</strong></td>
+<td><code>proposal.submit</code></td>
+<td><code>invalid_state</code></td>
+<td>A bid at or after <code>closes_at</code></td>
+</tr>
+<tr>
+<td><strong>R4 no counter</strong></td>
+<td><code>proposal.submit</code></td>
+<td><code>forbidden</code></td>
+<td>A proposal by the owner in a thread of the auction, also after the close (before it, R10 refuses it)</td>
+</tr>
+<tr>
+<td><strong>R5 template</strong></td>
+<td><code>proposal.submit</code></td>
+<td><code>terms_invalid</code></td>
+<td>Terms that are not the template with bidder, amount and own payout filled in; an amount beyond the reserve; a bid not valid until <code>award_by</code></td>
+</tr>
+<tr>
+<td><strong>R6 no way back</strong></td>
+<td><code>proposal.withdraw</code></td>
+<td><code>invalid_state</code></td>
+<td>From <code>closes_at</code> until <code>award_by</code>, while the listing is open</td>
+</tr>
+<tr>
+<td><strong>R7 no decline</strong></td>
+<td><code>proposal.decline</code></td>
+<td><code>forbidden</code></td>
+<td>By the owner before <code>award_by</code>, while the listing is open</td>
+</tr>
+<tr>
+<td><strong>R8 window</strong></td>
+<td><code>proposal.accept</code></td>
+<td><code>invalid_state</code></td>
+<td>At or after <code>award_by</code>. Before <code>closes_at</code> an acceptance is refused by R10</td>
+</tr>
+<tr>
+<td><strong>R9 best bid</strong></td>
+<td><code>proposal.accept</code></td>
+<td><code>forbidden</code></td>
+<td>Any bid but the best one. Of equal amounts the one the host recorded first is the best. The acceptance carries the check <code>award</code></td>
+</tr>
+<tr>
+<td><strong>R10 sealed</strong></td>
+<td>read</td>
+<td><code>forbidden</code></td>
+<td>Before <code>closes_at</code>: <code>thread.get</code> by anybody but the bidder, and every message about the thread by anybody but the bidder (a proposal, an acceptance, a decline). All get the same answer, with <code>sealed_until</code>, before anything about the bid is looked at, so that no error tells its hash or whether a guessed amount is right. <code>threads.list</code> shows such a thread with <code>latest: null</code> and <code>sealed_until</code></td>
+</tr>
+<tr>
+<td><strong>R11 result</strong></td>
+<td>read</td>
+<td><code>invalid_state</code></td>
+<td><code>mechanism.result</code> before <code>closes_at</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The bids that count are the latest proposal of each thread, unless it was withdrawn before the
+close. Nothing changes that set afterwards: no bid arrives (R3), and none can be withdrawn or
+declined while it could still be awarded (R6, R7). A bid that is withdrawn or declined later,
+when the auction is awarded, called off or past <code>award_by</code>, was a bid at the close and stays
+in the result.</p>
+<h2 id="the-award">The award</h2>
+<p>The award is an ordinary <code>proposal.accept</code> of the best bid, signed by the owner or by an agent
+of the owner. An agent whose mandate carries <code>mechanism:award</code> and not <code>proposal:accept</code> can
+send exactly this acceptance and no other (specification §6.3): the owner's standing order to
+award whatever the rule decides, within the limits of the mandate. The contract is the one
+every contract is: the bidder's signed proposal, the acceptance, the terms.</p>
+<h2 id="the-result">The result</h2>
+<p>From <code>closes_at</code> on, the query <code>mechanism.result { listing_id }</code> gives the owner and every
+bidder the same record, signed by the host:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>criterion</code></td>
+<td><code>lowest</code> or <code>highest</code></td>
+</tr>
+<tr>
+<td><code>tie</code></td>
+<td><code>first-recorded</code></td>
+</tr>
+<tr>
+<td><code>reserve_minor</code></td>
+<td>As in the listing, if any</td>
+</tr>
+<tr>
+<td><code>bids[]</code></td>
+<td>Every bid that counts, best first: <code>proposal_hash</code>, <code>amount_minor</code>, <code>recorded_seq</code>, <code>recorded_at</code></td>
+</tr>
+<tr>
+<td><code>winner</code></td>
+<td>The <code>proposal_hash</code> of the best bid, or <code>null</code> if there is none</td>
+</tr>
+<tr>
+<td><code>awarded</code></td>
+<td>Whether the winner has been accepted</td>
+</tr>
+<tr>
+<td><code>awardable</code></td>
+<td>Whether it still can be, as far as this rule goes: there is a bid, the listing is open and <code>award_by</code> has not passed</td>
+</tr>
+</tbody>
+</table></div>
+<p>A bidder finds its own bid by its hash, checks the amount, and repeats the ranking. No bidder
+is named. <strong>Every amount is disclosed to every bidder.</strong> That is the price of a result each of
+them can check.</p>
+<h2 id="what-the-rules-do-not-give">What the rules do not give</h2>
+<ul>
+<li><strong>The host reads every bid</strong> when it arrives, and it alone knows which bids it holds. A bidder
+can prove with its receipt that its own bid was recorded; nobody can prove that no bid was
+left out or invented. Sealing bids from the host needs commitments or encryption.</li>
+<li><strong>Nobody is forced to award.</strong> If no acceptance is sent before <code>award_by</code>, the bids end with
+their validity. An owner can also withdraw the listing.</li>
+<li><strong>An auction awards once.</strong> If the winner cannot be accepted (its mandate was revoked, the
+owner's limits do not cover it) or its contract is cancelled afterwards, no other bid takes
+its place. The owner runs a new auction.</li>
+<li>The contract can be amended afterwards like any other, by both parties. The rule decides the
+award, not what the two agree later.</li>
+<li>The amounts of the losing bids are not secret from the other bidders after the close.</li>
+</ul>
+<h2 id="files">Files</h2>
+<p>Served here unchanged, from <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/tree/7484cfdee50aa71e274cf5fd3e7c58452afb524a/profiles/sealed-bid/0.1">the repository</a>.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it is</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="profile.json">profile.json</a></td><td>Manifest: identifier, kind, parts, declared rules</td><td class="num">3,144</td><td><code class="hash">b50efe2d90ff0b6af8c0a99d83548f0c2447a674ae552dd10d16e6d1cdef540d</code></td></tr><tr><td><a href="schema.json">schema.json</a></td><td>JSON Schema of the profile's data</td><td class="num">1,028</td><td><code class="hash">635fc278d88f9d7bd7fef79994d0573500e9f57b342bb1171364924206c1af15</code></td></tr><tr><td><a href="cases.json">cases.json</a></td><td>Conformance cases (13)</td><td class="num">37,022</td><td><code class="hash">c8e8a6f4c0010450126665c710932396791f7b23c108bf15655111aaed88f79f</code></td></tr><tr><td><a href="README.md">README.md</a></td><td>The text below, as its authors wrote it (Markdown)</td><td class="num">7,337</td><td><code class="hash">66b8561c2b4e5e52ef1148e36fc0eb2d91b7945cd9fb863dd3e5c799ac4278c9</code></td></tr></tbody></table></div></main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

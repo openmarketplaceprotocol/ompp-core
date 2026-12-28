@@ -1,0 +1,13 @@
+{
+  "id": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1",
+  "name": "real-estate",
+  "version": "0.1",
+  "title": "Property listings and pre-contract agreements; never a lease or a deed",
+  "kind": "domain",
+  "status": "draft",
+  "parts": [
+    "listing",
+    "terms"
+  ],
+  "rules": []
+}

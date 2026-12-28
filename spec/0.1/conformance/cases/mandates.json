@@ -1,0 +1,222 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/spec/0.1",
+  "note": "Core conformance cases for agents acting on contracts under a mandate: specification §6.2 (spending rules) and §6.3 (authorisation). Every mandate in a case file is valid for 30 days. Synthetic parties; the only rail is simulated and moves no money. A case that expects a refusal differs in one thing from a message that other cases show to be recorded.",
+  "actors": {
+    "provider": {},
+    "customer": {},
+    "buyer": { "agent_of": "customer", "scopes": ["read", "proposal:write", "proposal:accept", "contract:amend", "contract:notice", "delivery:review", "settlement:instruct"], "limits": { "currency": "EUR", "max_per_contract_minor": 60000, "max_total_minor": 90000 } },
+    "buyer_who_may_prepay": { "agent_of": "customer", "scopes": ["read", "proposal:write", "proposal:accept"], "limits": { "currency": "EUR", "max_per_contract_minor": 60000, "max_total_minor": 90000, "max_unsecured_minor": 20000 } },
+    "buyer_without_amend": { "agent_of": "customer", "scopes": ["read", "proposal:write", "proposal:accept", "delivery:review"], "limits": { "currency": "EUR", "max_per_contract_minor": 60000, "max_total_minor": 90000 } },
+    "buyer_without_review": { "agent_of": "customer", "scopes": ["read", "proposal:write", "proposal:accept", "contract:amend"], "limits": { "currency": "EUR", "max_per_contract_minor": 60000, "max_total_minor": 90000 } },
+    "payer": { "agent_of": "customer", "scopes": ["read", "settlement:instruct"], "limits": { "currency": "EUR", "max_per_contract_minor": 60000, "max_total_minor": 90000 } },
+    "reader": { "agent_of": "customer", "scopes": ["read"] },
+    "seller": { "agent_of": "provider", "scopes": ["read", "proposal:write", "proposal:accept", "contract:amend", "delivery:submit"] }
+  },
+  "define": {
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "work": { "id": "work", "kind": "deliver", "debtor": "provider", "what": "Report" },
+    "payment": { "id": "payment", "kind": "pay", "debtor": "customer", "amount_minor": 50000, "after": ["work"] },
+    "extra": { "id": "extra", "kind": "deliver", "debtor": "provider", "what": "Appendix" },
+    "terms": {
+      "provider": "${did:provider}", "customer": "${did:customer}", "title": "Report", "units": 1, "currency": "EUR", "rail": "${rail}",
+      "obligations": ["${work}", "${payment}"],
+      "cancellation": { "by": "either" }
+    },
+    "prepaid": { "$use": "terms", "$set": [[["obligations"], [
+      { "id": "advance", "kind": "pay", "debtor": "customer", "amount_minor": 20000, "what": "advance payment" },
+      { "id": "work", "kind": "deliver", "debtor": "provider", "what": "Report", "after": ["advance"] },
+      { "id": "payment", "kind": "pay", "debtor": "customer", "amount_minor": 30000, "after": ["work"] }
+    ]]] },
+    "in_instalments": { "$use": "terms", "$set": [[["obligations"], [
+      "${work}",
+      { "id": "first", "kind": "pay", "debtor": "customer", "amount_minor": 30000, "after": ["work"] },
+      { "id": "second", "kind": "pay", "debtor": "customer", "amount_minor": 30000, "after": ["work"] },
+      { "id": "third", "kind": "pay", "debtor": "customer", "amount_minor": 30000, "after": ["work"] }
+    ]]] },
+    "proposal": { "listing_id": "${listing}", "listing_hash": "${listing_hash}", "seq": 1, "supersedes": null, "terms": "${terms}", "valid_until": "${in:3d}" },
+    "acceptance": { "thread_id": "${thread}", "proposal_hash": "${offer}", "terms_hash": "${terms_hash}" },
+    "amended": { "$use": "terms", "$set": [[["amends"], { "contract_id": "${contract}", "terms_hash": "${terms_hash}" }], [["obligations", 0, "due"], { "within_days": 10 }]] },
+    "amendment": { "seq": 1, "supersedes": null, "terms": "${amended}", "valid_until": "${in:3d}" },
+    "acceptance_of_the_amendment": { "thread_id": "${thread}", "proposal_hash": "${proposed}", "terms_hash": "${amended_hash}" },
+    "the_contract": { "contract_id": "${contract}" },
+
+    "contract": [
+      { "as": "customer", "send": "proposal.submit", "body": "${proposal}", "save": { "thread": "thread_id", "offer": "proposal_hash", "terms_hash": "terms_hash" } },
+      { "as": "provider", "send": "proposal.accept", "body": "${acceptance}", "save": { "contract": "contract_id" } }
+    ],
+    "contract_by_the_buyer": [
+      { "as": "buyer", "send": "proposal.submit", "body": "${proposal}", "save": { "thread": "thread_id", "offer": "proposal_hash", "terms_hash": "terms_hash" } },
+      { "as": "provider", "send": "proposal.accept", "body": "${acceptance}", "save": { "contract": "contract_id" } }
+    ],
+    "deliver": [
+      { "as": "provider", "send": "delivery.submit", "body": { "contract_id": "${contract}", "obligation": "work", "evidence": [{ "kind": "note", "title": "Report handed over" }] }, "save": { "delivery": "delivery_hash" } }
+    ]
+  },
+  "setup": [
+    { "as": "provider", "send": "participant.register", "body": {} },
+    { "as": "customer", "send": "participant.register", "body": {} },
+    { "as": "provider", "send": "listing.publish", "body": { "revision": 1, "side": "offer", "category": "service.report", "title": "Reports (synthetic)", "units_total": 3, "valid_until": "${in:60d}" }, "save": { "listing": "listing_id", "listing_hash": "listing_hash" } }
+  ],
+  "cases": [
+    {
+      "id": "an-agent-commits-within-its-limits", "rule": "§6.2",
+      "title": "An agent's proposal within the limits is recorded and reserves what its principal would owe; the contract formed from it counts the same",
+      "steps": [
+        { "as": "buyer", "send": "proposal.submit", "body": "${proposal}", "save": { "thread": "thread_id", "offer": "proposal_hash", "terms_hash": "terms_hash" } },
+        { "as": "buyer", "query": "mandate.usage", "check": [[["committed_minor"], 50000]] },
+        { "as": "provider", "send": "proposal.accept", "body": "${acceptance}", "save": { "contract": "contract_id" } },
+        { "as": "buyer", "query": "mandate.usage", "check": [[["committed_minor"], 50000]] },
+        { "as": "buyer", "query": "contract.get", "params": "${the_contract}", "check": [[["customer"], "${did:customer}"], [["revisions", 0, "proposal", "from"], "${did:buyer}"], [["revisions", 0, "proposal", "on_behalf_of"], "${did:customer}"]] }
+      ]
+    },
+    {
+      "id": "more-than-the-limit-per-contract", "rule": "§6.2",
+      "title": "A proposal that would make the principal owe more than max_per_contract_minor is refused; exactly the limit is recorded",
+      "steps": [
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations", 1, "amount_minor"], 60001]] }, "expect": "budget_exceeded" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations", 1, "amount_minor"], 60000]] } }
+      ]
+    },
+    {
+      "id": "the-total-counts-contracts-and-live-proposals", "rule": "§6.2",
+      "title": "With 50000 committed in a contract and a total of 90000, a further proposal for 50000 is refused and one for 40000 is recorded",
+      "steps": [
+        { "run": "contract_by_the_buyer" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["seq"], 2], [["supersedes"], "${offer}"]] }, "expect": "budget_exceeded" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["seq"], 2], [["supersedes"], "${offer}"], [["terms", "obligations", 1, "amount_minor"], 40000]] } },
+        { "as": "buyer", "query": "mandate.usage", "check": [[["committed_minor"], 90000]] }
+      ]
+    },
+    {
+      "id": "an-agent-cannot-agree-to-pay-first", "rule": "§6.2",
+      "title": "A payment before anything is delivered is unsecured: refused under a mandate without max_unsecured_minor, recorded under one that allows it, and never a question for the principal's own key",
+      "steps": [
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms"], "${prepaid}"]] }, "expect": "budget_exceeded" },
+        { "as": "buyer_who_may_prepay", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms"], "${prepaid}"]] }, "save": { "first": "proposal_hash" } },
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms"], "${prepaid}"], [["seq"], 2], [["supersedes"], "${first}"]] } }
+      ]
+    },
+    {
+      "id": "a-payment-after-a-payment-is-not-secured", "rule": "§6.2",
+      "title": "Only a delivery secures a payment: a second payment that follows the first one is unsecured",
+      "steps": [
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations"], [
+          "${work}",
+          { "id": "payment", "kind": "pay", "debtor": "customer", "amount_minor": 30000, "after": ["work"] },
+          { "id": "rest", "kind": "pay", "debtor": "customer", "amount_minor": 20000, "after": ["payment"] }
+        ]]] }, "expect": "budget_exceeded" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations"], [
+          "${work}",
+          { "id": "payment", "kind": "pay", "debtor": "customer", "amount_minor": 30000, "after": ["work"] },
+          { "id": "rest", "kind": "pay", "debtor": "customer", "amount_minor": 20000, "after": ["work", "payment"] }
+        ]]] } }
+      ]
+    },
+    {
+      "id": "a-payment-after-the-payers-own-delivery-is-not-secured", "rule": "§6.2",
+      "title": "Only a delivery owed by the other party secures a payment: one that follows the payer's own delivery is unsecured",
+      "steps": [
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations"], [
+          "${work}",
+          { "id": "documents", "kind": "deliver", "debtor": "customer", "what": "Documents handed over" },
+          { "id": "payment", "kind": "pay", "debtor": "customer", "amount_minor": 50000, "after": ["documents"] }
+        ]]] }, "expect": "budget_exceeded" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations"], [
+          "${work}",
+          { "id": "documents", "kind": "deliver", "debtor": "customer", "what": "Documents handed over" },
+          { "id": "payment", "kind": "pay", "debtor": "customer", "amount_minor": 50000, "after": ["documents", "work"] }
+        ]]] } }
+      ]
+    },
+    {
+      "id": "a-selling-agent-needs-no-limits", "rule": "§6.2",
+      "title": "An agent whose principal owes nothing and gives nothing up concludes a contract with scopes alone",
+      "steps": [
+        { "as": "customer", "send": "proposal.submit", "body": "${proposal}", "save": { "thread": "thread_id", "offer": "proposal_hash", "terms_hash": "terms_hash" } },
+        { "as": "seller", "send": "proposal.accept", "body": "${acceptance}", "save": { "contract": "contract_id" } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["status"], "active"], [["provider"], "${did:provider}"]] }
+      ]
+    },
+    {
+      "id": "a-selling-agent-cannot-waive-without-limits", "rule": "§6.2",
+      "title": "Accepting an amendment that lowers what the principal is owed gives something up: refused for an agent without limits, recorded for the principal",
+      "steps": [
+        { "run": "contract" },
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations"], ["${work}", { "id": "payment-reduced", "kind": "pay", "debtor": "customer", "amount_minor": 10000, "after": ["work"] }]]] }, "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" } },
+        { "as": "seller", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "expect": "budget_exceeded" },
+        { "as": "provider", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}" }
+      ]
+    },
+    {
+      "id": "an-amendment-is-held-against-the-limits", "rule": "§6.2",
+      "title": "A change order that would raise what the contract counts above max_per_contract_minor is refused; up to the limit it is recorded and reserved",
+      "steps": [
+        { "run": "contract_by_the_buyer" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations"], ["${work}", "${payment}", "${extra}", { "id": "extra-fee", "kind": "pay", "debtor": "customer", "amount_minor": 10001, "after": ["extra"] }]]] }, "expect": "budget_exceeded" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations"], ["${work}", "${payment}", "${extra}", { "id": "extra-fee", "kind": "pay", "debtor": "customer", "amount_minor": 10000, "after": ["extra"] }]]] } },
+        { "as": "buyer", "query": "mandate.usage", "check": [[["committed_minor"], 60000]] }
+      ]
+    },
+    {
+      "id": "releasing-payments-is-limited-too", "rule": "§6.2",
+      "title": "On a contract the principal signed itself, an agent can instruct payments only up to max_per_contract_minor in sum",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${in_instalments}" } },
+        { "run": "deliver" },
+        { "as": "customer", "send": "delivery.accept", "body": { "contract_id": "${contract}", "delivery_hash": "${delivery}" } },
+        { "as": "payer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "first", "amount": { "currency": "EUR", "amount_minor": 30000 } } },
+        { "as": "payer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "second", "amount": { "currency": "EUR", "amount_minor": 30000 } } },
+        { "as": "payer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "third", "amount": { "currency": "EUR", "amount_minor": 30000 } }, "expect": "budget_exceeded" },
+        { "as": "customer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "third", "amount": { "currency": "EUR", "amount_minor": 30000 } } }
+      ]
+    },
+    {
+      "id": "a-proposal-does-not-outlive-its-mandate", "rule": "§6.3",
+      "title": "A proposal valid for 40 days under a mandate that expires in 30 is refused; valid for 20 days it is recorded",
+      "steps": [
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["valid_until"], "${in:40d}"]] }, "expect": "constraint_violation" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["valid_until"], "${in:20d}"]] } }
+      ]
+    },
+    {
+      "id": "amending-needs-its-own-scope", "rule": "§6.3",
+      "title": "An agent that may conclude contracts cannot propose or accept an amendment without the scope contract:amend",
+      "steps": [
+        { "run": "contract" },
+        { "as": "buyer_without_amend", "send": "proposal.submit", "body": "${amendment}", "expect": "scope_missing" },
+        { "as": "provider", "send": "proposal.submit", "body": "${amendment}", "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" } },
+        { "as": "buyer_without_amend", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "expect": "scope_missing" },
+        { "as": "buyer", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "check": [[["revision"], 2]] }
+      ]
+    },
+    {
+      "id": "accepting-a-delivery-by-amendment-needs-the-review-scope", "rule": "§5.4",
+      "title": "An amendment that accepts a delivery is, for its creditor, a review: the creditor's agent needs delivery:review as well",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "amends", "accept_deliveries"], ["${delivery}"]]] }, "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" } },
+        { "as": "buyer_without_review", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "expect": "scope_missing" },
+        { "as": "buyer", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}" },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["obligations", { "id": "work" }, "state"], "accepted"], [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "accepted_by"], "amendment"]] }
+      ]
+    },
+    {
+      "id": "scopes-bound-what-an-agent-sends", "rule": "§6.3",
+      "title": "An agent with the scope read alone reads its principal's contract and can put nothing on its record",
+      "steps": [
+        { "run": "contract" },
+        { "as": "reader", "query": "contract.get", "params": "${the_contract}", "check": [[["status"], "active"]] },
+        { "as": "reader", "send": "contract.notice", "body": { "contract_id": "${contract}", "text": "SYNTHETIC notice by an agent without the scope." }, "expect": "scope_missing" },
+        { "as": "buyer", "send": "contract.notice", "body": { "contract_id": "${contract}", "text": "SYNTHETIC notice by an agent with the scope." } }
+      ]
+    },
+    {
+      "id": "what-only-the-principal-can-do", "rule": "§5.4",
+      "title": "Registration is signed by the principal's own key; under any mandate it is refused",
+      "steps": [
+        { "as": "buyer", "send": "participant.register", "body": {}, "expect": "principal_required" }
+      ]
+    }
+  ]
+}

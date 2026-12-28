@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/profiles/goods/0.1",
+  "title": "OMPP profile goods/0.1 (schema). Normative text: README.md next to this file.",
+  "$defs": {
+    "listing": {
+      "type": "object",
+      "required": [
+        "condition"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "enum": [
+            "new",
+            "used",
+            "refurbished"
+          ]
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "sku": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "gtin": {
+          "type": "string",
+          "pattern": "^[0-9]{8,14}$"
+        },
+        "shipping_methods": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "shipping",
+              "pickup"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "ships_from": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lead_time_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650
+        },
+        "specs": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "unit": {
+                "type": "string",
+                "maxLength": 20
+              }
+            }
+          }
+        },
+        "declared_standards": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      }
+    },
+    "terms": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shipping_included": {
+          "type": "boolean"
+        },
+        "return_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "lead_time_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650
+        }
+      }
+    }
+  }
+}

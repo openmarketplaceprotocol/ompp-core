@@ -1,0 +1,57 @@
+{
+  "id": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1",
+  "name": "professional-review",
+  "version": "0.1",
+  "title": "A named professional reviews exact document revisions and signs a statement about them with their own key",
+  "kind": "domain",
+  "status": "draft",
+  "parts": [
+    "listing",
+    "terms",
+    "delivery"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "on": "proposal.submit",
+      "error": "forbidden",
+      "summary": "If the subject names a source contract on this host, the review's customer is a party to that contract."
+    },
+    {
+      "id": "R2",
+      "on": "proposal.submit",
+      "error": "subject_mismatch",
+      "summary": "If the subject names a source contract on this host, that contract has a delivery with the named hash and every subject document is among its evidence."
+    },
+    {
+      "id": "R3",
+      "on": "proposal.submit",
+      "error": "conflict_of_interest",
+      "summary": "If the subject names a source contract on this host, the reviewer is not the party that made the source delivery. The outcome is recorded as check 'independence'."
+    },
+    {
+      "id": "R4",
+      "on": "delivery.submit",
+      "error": "principal_required",
+      "summary": "The statement is signed by the professional's own key; a message sent under a mandate is refused."
+    },
+    {
+      "id": "R5",
+      "on": "delivery.submit",
+      "error": "subject_mismatch",
+      "summary": "The statement covers exactly the set of document hashes named in the contract."
+    },
+    {
+      "id": "R6",
+      "on": "proposal.submit",
+      "error": "terms_invalid",
+      "summary": "In a new contract, statement_obligation names a deliver obligation owed by the provider."
+    },
+    {
+      "id": "R7",
+      "on": "delivery.submit",
+      "error": "schema_invalid",
+      "summary": "A delivery for the statement obligation carries the attestation; a delivery for any other obligation carries none."
+    }
+  ]
+}

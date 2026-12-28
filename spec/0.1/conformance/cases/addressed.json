@@ -1,0 +1,412 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/spec/0.1",
+  "note": "Core conformance cases for addressed listings: specification §7.7. Synthetic parties. What public endpoints must not show (search, single listing, feed) is outside a case file, which only sends messages and queries.",
+  "actors": {
+    "owner": {},
+    "guest": {},
+    "outsider": {}
+  },
+  "define": {
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "request": {
+      "revision": 1,
+      "side": "request",
+      "category": "service.planning",
+      "title": "Attic conversion (synthetic)",
+      "units_total": 1,
+      "valid_until": "${in:30d}",
+      "visibility": "addressed"
+    },
+    "proposal": {
+      "listing_id": "${listing}",
+      "listing_hash": "${listing_hash}",
+      "seq": 1,
+      "supersedes": null,
+      "valid_until": "${in:3d}",
+      "terms": {
+        "provider": "${did:guest}",
+        "customer": "${did:owner}",
+        "title": "Attic conversion",
+        "units": 1,
+        "currency": "EUR",
+        "rail": "${rail}",
+        "obligations": [
+          {
+            "id": "work",
+            "kind": "deliver",
+            "debtor": "provider",
+            "what": "Design"
+          },
+          {
+            "id": "payment",
+            "kind": "pay",
+            "debtor": "customer",
+            "amount_minor": 50000,
+            "after": [
+              "work"
+            ]
+          }
+        ],
+        "cancellation": {
+          "by": "either"
+        }
+      }
+    }
+  },
+  "setup": [
+    {
+      "as": "owner",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "guest",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "outsider",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "owner",
+      "send": "listing.publish",
+      "body": "${request}",
+      "save": {
+        "listing": "listing_id",
+        "listing_hash": "listing_hash"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "an-addressed-listing-is-shown-to-those-invited-only",
+      "rule": "§7.7",
+      "title": "Without a grant nobody but the owner finds it; with one, exactly that party does",
+      "steps": [
+        {
+          "as": "guest",
+          "query": "listings.addressed",
+          "check": [
+            [
+              [
+                "items"
+              ],
+              []
+            ]
+          ]
+        },
+        {
+          "as": "owner",
+          "send": "access.grant",
+          "body": {
+            "listing_id": "${listing}",
+            "grantee": "${did:guest}"
+          }
+        },
+        {
+          "as": "guest",
+          "query": "listings.addressed",
+          "check": [
+            [
+              [
+                "items",
+                0,
+                "record",
+                "listing_id"
+              ],
+              "${listing}"
+            ]
+          ]
+        },
+        {
+          "as": "outsider",
+          "query": "listings.addressed",
+          "check": [
+            [
+              [
+                "items"
+              ],
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "an-invited-party-proposes-and-contracts",
+      "rule": "§7.7",
+      "title": "An invited party proposes, and the owner accepts, as on any listing",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "access.grant",
+          "body": {
+            "listing_id": "${listing}",
+            "grantee": "${did:guest}"
+          }
+        },
+        {
+          "as": "guest",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:guest}"
+              ]
+            ]
+          },
+          "save": {
+            "thread": "thread_id",
+            "offer": "proposal_hash",
+            "terms_hash": "terms_hash"
+          }
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread}",
+            "proposal_hash": "${offer}",
+            "terms_hash": "${terms_hash}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "to-others-it-does-not-exist",
+      "rule": "§7.7",
+      "title": "Messages of a party that is not invited get the answer for an unknown listing",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "access.grant",
+          "body": {
+            "listing_id": "${listing}",
+            "grantee": "${did:guest}"
+          }
+        },
+        {
+          "as": "outsider",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:outsider}"
+              ]
+            ]
+          },
+          "expect": "not_found"
+        },
+        {
+          "as": "outsider",
+          "send": "access.request",
+          "body": {
+            "listing_id": "${listing}"
+          },
+          "expect": "not_found"
+        },
+        {
+          "as": "outsider",
+          "send": "listing.withdraw",
+          "body": {
+            "listing_id": "${listing}"
+          },
+          "expect": "not_found"
+        },
+        {
+          "as": "outsider",
+          "send": "access.grant",
+          "body": {
+            "listing_id": "${listing}",
+            "grantee": "${did:outsider}"
+          },
+          "expect": "not_found"
+        }
+      ]
+    },
+    {
+      "id": "a-link-does-not-reveal-it",
+      "rule": "§7.7",
+      "title": "A link to it is refused as a link to an unknown listing would be",
+      "steps": [
+        {
+          "as": "outsider",
+          "send": "listing.publish",
+          "body": {
+            "$use": "request",
+            "$set": [
+              [
+                [
+                  "links"
+                ],
+                [
+                  {
+                    "rel": "part-of",
+                    "target": {
+                      "kind": "listing",
+                      "host": "${node}",
+                      "id": "${listing}"
+                    }
+                  }
+                ]
+              ]
+            ]
+          },
+          "expect": "not_found"
+        }
+      ]
+    },
+    {
+      "id": "a-withdrawn-invitation-ends-new-business",
+      "rule": "§7.7",
+      "title": "After the grant is revoked the party sees nothing, cannot propose, and cannot accept the owner's proposal",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "access.grant",
+          "body": {
+            "listing_id": "${listing}",
+            "grantee": "${did:guest}"
+          }
+        },
+        {
+          "as": "guest",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:guest}"
+              ]
+            ]
+          },
+          "save": {
+            "thread": "thread_id",
+            "offer": "proposal_hash",
+            "terms_hash": "terms_hash"
+          }
+        },
+        {
+          "as": "owner",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "thread_id"
+                ],
+                "${thread}"
+              ],
+              [
+                [
+                  "seq"
+                ],
+                2
+              ],
+              [
+                [
+                  "supersedes"
+                ],
+                "${offer}"
+              ],
+              [
+                [
+                  "terms",
+                  "title"
+                ],
+                "Attic conversion, smaller"
+              ]
+            ]
+          },
+          "save": {
+            "counter": "proposal_hash",
+            "counter_terms": "terms_hash"
+          }
+        },
+        {
+          "as": "owner",
+          "send": "access.revoke",
+          "body": {
+            "listing_id": "${listing}",
+            "grantee": "${did:guest}"
+          }
+        },
+        {
+          "as": "guest",
+          "query": "listings.addressed",
+          "check": [
+            [
+              [
+                "items"
+              ],
+              []
+            ]
+          ]
+        },
+        {
+          "as": "guest",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread}",
+            "proposal_hash": "${counter}",
+            "terms_hash": "${counter_terms}"
+          },
+          "expect": "forbidden"
+        }
+      ]
+    },
+    {
+      "id": "visibility-cannot-change",
+      "rule": "§7.7",
+      "title": "A revision cannot make an addressed listing public",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "request",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                2
+              ],
+              [
+                [
+                  "visibility"
+                ],
+                "public"
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    }
+  ]
+}

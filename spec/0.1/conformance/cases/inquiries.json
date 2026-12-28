@@ -1,0 +1,500 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/spec/0.1",
+  "note": "Core conformance cases for inquiries: specification §7.8. Synthetic parties.",
+  "actors": {
+    "asker": {},
+    "asked": {},
+    "private": {},
+    "stranger": {},
+    "agent": {
+      "agent_of": "asker",
+      "scopes": [
+        "read",
+        "proposal:write"
+      ]
+    }
+  },
+  "define": {
+    "other": "another inquiry"
+  },
+  "setup": [
+    {
+      "as": "asked",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "private",
+      "send": "participant.register",
+      "body": {
+        "accepts_inquiries": false
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "an-inquiry-needs-no-account",
+      "rule": "§7.8",
+      "title": "Somebody the node has never seen asks; the asked party and the asker can read it, nobody else",
+      "steps": [
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "Would you be interested?"
+          }
+        },
+        {
+          "as": "asked",
+          "query": "inquiries.list",
+          "check": [
+            [
+              [
+                "items",
+                0,
+                "messages",
+                0,
+                "envelope",
+                "type"
+              ],
+              "inquiry.send"
+            ]
+          ]
+        },
+        {
+          "as": "asker",
+          "query": "inquiries.list",
+          "check": [
+            [
+              [
+                "items",
+                0,
+                "messages",
+                0,
+                "envelope",
+                "type"
+              ],
+              "inquiry.send"
+            ]
+          ]
+        },
+        {
+          "as": "stranger",
+          "query": "inquiries.list",
+          "check": [
+            [
+              [
+                "items"
+              ],
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "an-answer-names-the-question",
+      "rule": "§7.8",
+      "title": "An answer cites the inquiry; a hash that is none of theirs is refused",
+      "steps": [
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "Would you be interested?"
+          },
+          "save": {
+            "q": "inquiry_hash"
+          }
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "Would you be interested?",
+            "in_reply_to": "${q}"
+          }
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "Would you be interested?",
+            "in_reply_to": "${sha256:other}"
+          },
+          "expect": "not_found"
+        }
+      ]
+    },
+    {
+      "id": "who-takes-none-is-not-reached",
+      "rule": "§7.8",
+      "title": "A participant that takes no inquiries and a key nobody registered get the same answer",
+      "steps": [
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:private}",
+            "text": "Would you be interested?"
+          },
+          "expect": "not_found"
+        },
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:stranger}",
+            "text": "Would you be interested?"
+          },
+          "expect": "not_found"
+        }
+      ]
+    },
+    {
+      "id": "whoever-wrote-first-can-be-answered",
+      "rule": "§7.8",
+      "title": "A party that takes no inquiries can be answered once it has written",
+      "steps": [
+        {
+          "as": "private",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "Would you be interested?"
+          }
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:private}",
+            "text": "Would you be interested?"
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-inquiry-to-oneself",
+      "rule": "§7.8",
+      "title": "An inquiry goes to somebody else",
+      "steps": [
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "Would you be interested?"
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "an-agent-needs-the-scope",
+      "rule": "§7.8",
+      "title": "An agent without inquiry:write cannot ask",
+      "steps": [
+        {
+          "as": "agent",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "Would you be interested?"
+          },
+          "expect": "scope_missing"
+        }
+      ]
+    },
+    {
+      "id": "a-listing-is-named-not-checked",
+      "rule": "§7.8",
+      "title": "The place of a listing is carried as the sender's word",
+      "steps": [
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "Would you be interested?",
+            "listing": {
+              "host": "${did:stranger}",
+              "listing_id": "lst_000000000000000000000000",
+              "url": "https://market.example.org"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "a-request-names-a-revision-and-gets-an-outcome",
+      "rule": "§7.8",
+      "title": "A request about one revision is answered, declined and then resolved after all; all of it stays on record",
+      "steps": [
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "See the reference.",
+            "about": {
+              "scope": "Shared job",
+              "artifact": "Drawing 12",
+              "revision": "C",
+              "hash": "${sha256:other}"
+            }
+          },
+          "save": {
+            "q": "inquiry_hash"
+          }
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "See the reference.",
+            "in_reply_to": "${q}"
+          }
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "See the reference.",
+            "in_reply_to": "${q}",
+            "outcome": "declined"
+          }
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "See the reference.",
+            "in_reply_to": "${q}",
+            "outcome": "resolved",
+            "evidence": [
+              {
+                "kind": "document",
+                "title": "Drawing 12, revision D",
+                "hash": "${sha256:other}"
+              }
+            ]
+          }
+        },
+        {
+          "as": "asker",
+          "query": "inquiries.list",
+          "check": [
+            [
+              [
+                "items",
+                0,
+                "messages",
+                0,
+                "envelope",
+                "body",
+                "about"
+              ],
+              {
+                "scope": "Shared job",
+                "artifact": "Drawing 12",
+                "revision": "C",
+                "hash": "${sha256:other}"
+              }
+            ]
+          ]
+        },
+        {
+          "as": "asker",
+          "query": "inquiries.list",
+          "check": [
+            [
+              [
+                "items",
+                0,
+                "messages",
+                2,
+                "envelope",
+                "body",
+                "outcome"
+              ],
+              "declined"
+            ]
+          ]
+        },
+        {
+          "as": "asker",
+          "query": "inquiries.list",
+          "check": [
+            [
+              [
+                "items",
+                0,
+                "messages",
+                3,
+                "envelope",
+                "body",
+                "outcome"
+              ],
+              "resolved"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "only-the-party-asked-states-an-outcome",
+      "rule": "§7.8",
+      "title": "Not the asker, not about a mere question, not without naming the request, and not together with a new request",
+      "steps": [
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "See the reference.",
+            "about": {
+              "scope": "Shared job",
+              "artifact": "Drawing 12",
+              "revision": "C",
+              "hash": "${sha256:other}"
+            }
+          },
+          "save": {
+            "q": "inquiry_hash"
+          }
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "See the reference."
+          },
+          "save": {
+            "plain": "inquiry_hash"
+          }
+        },
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "See the reference.",
+            "in_reply_to": "${q}",
+            "outcome": "resolved"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "See the reference.",
+            "in_reply_to": "${plain}",
+            "outcome": "resolved"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "See the reference.",
+            "outcome": "resolved"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "See the reference.",
+            "in_reply_to": "${q}",
+            "outcome": "resolved",
+            "about": {
+              "scope": "Shared job",
+              "artifact": "Drawing 12",
+              "revision": "C",
+              "hash": "${sha256:other}"
+            }
+          },
+          "expect": "schema_invalid"
+        },
+        {
+          "as": "asked",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asker}",
+            "text": "See the reference.",
+            "in_reply_to": "${q}",
+            "outcome": "accepted"
+          },
+          "expect": "schema_invalid"
+        },
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "See the reference.",
+            "about": {
+              "artifact": "Drawing 12"
+            }
+          },
+          "expect": "schema_invalid"
+        }
+      ]
+    },
+    {
+      "id": "an-inquiry-hands-over-only-what-is-there-and-no-statement",
+      "rule": "§7.8",
+      "title": "A stored document the sender has no right to is unknown, and a professional statement does not travel in an inquiry",
+      "steps": [
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "See the reference.",
+            "evidence": [
+              {
+                "kind": "document",
+                "title": "x",
+                "stored": true,
+                "hash": "${sha256:other}"
+              }
+            ]
+          },
+          "expect": "not_found"
+        },
+        {
+          "as": "asker",
+          "send": "inquiry.send",
+          "body": {
+            "recipient": "${did:asked}",
+            "text": "See the reference.",
+            "evidence": [
+              {
+                "kind": "attestation",
+                "title": "x"
+              }
+            ]
+          },
+          "expect": "schema_invalid"
+        }
+      ]
+    }
+  ]
+}

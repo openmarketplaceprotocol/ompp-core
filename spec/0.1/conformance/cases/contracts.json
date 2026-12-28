@@ -1,0 +1,736 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/spec/0.1",
+  "note": "Core conformance cases for contracts as lists of obligations: specification §8.5 and §9. Every host node must give these answers, whatever profiles it offers. Synthetic parties; the only rail is simulated and moves no money. A case that expects a refusal differs in one thing from a message that other cases show to be recorded.",
+  "actors": { "provider": {}, "customer": {}, "outsider": {} },
+  "define": {
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "unknown": "SYNTHETIC text that is no message of any contract",
+    "work": { "id": "work", "kind": "deliver", "debtor": "provider", "what": "Report" },
+    "payment": { "id": "payment", "kind": "pay", "debtor": "customer", "amount_minor": 50000, "after": ["work"] },
+    "advance": { "id": "advance", "kind": "pay", "debtor": "customer", "amount_minor": 20000, "what": "advance payment" },
+    "work_after_advance": { "id": "work", "kind": "deliver", "debtor": "provider", "what": "Report", "after": ["advance"] },
+    "cap": { "id": "cap", "kind": "pay", "debtor": "customer", "up_to_minor": 80000, "what": "fee by effort, at most" },
+    "extra": { "id": "extra", "kind": "deliver", "debtor": "provider", "what": "Appendix" },
+    "extra_fee": { "id": "extra-fee", "kind": "pay", "debtor": "customer", "amount_minor": 15000, "after": ["extra"] },
+    "refund": { "id": "refund", "kind": "pay", "debtor": "provider", "amount_minor": 5000, "what": "refund agreed after completion" },
+    "terms": {
+      "provider": "${did:provider}", "customer": "${did:customer}", "title": "Report", "units": 1, "currency": "EUR", "rail": "${rail}",
+      "obligations": ["${work}", "${payment}"],
+      "cancellation": { "by": "either" }
+    },
+    "prepaid": { "$use": "terms", "$set": [[["obligations"], ["${advance}", "${work_after_advance}", "${payment}"]]] },
+    "by_effort": { "$use": "terms", "$set": [[["obligations"], ["${work}", "${cap}"]]] },
+    "review_in_0_days": { "$use": "terms", "$set": [[["obligations", 0, "review_days"], 0]] },
+    "proposal": { "listing_id": "${listing}", "listing_hash": "${listing_hash}", "seq": 1, "supersedes": null, "terms": "${terms}", "valid_until": "${in:3d}" },
+    "amended": { "$use": "terms", "$set": [[["amends"], { "contract_id": "${contract}", "terms_hash": "${terms_hash}" }], [["obligations", 0, "due"], { "within_days": 10 }]] },
+    "amendment": { "seq": 1, "supersedes": null, "terms": "${amended}", "valid_until": "${in:3d}" },
+    "evidence": [{ "kind": "note", "title": "Report handed over" }],
+    "the_contract": { "contract_id": "${contract}" },
+    "eur_50000": { "currency": "EUR", "amount_minor": 50000 },
+    "delivery_of_work": { "contract_id": "${contract}", "obligation": "work", "evidence": "${evidence}" },
+    "this_delivery": { "contract_id": "${contract}", "delivery_hash": "${delivery}" },
+    "rejection": { "contract_id": "${contract}", "delivery_hash": "${delivery}", "reason": "SYNTHETIC: a page is missing" },
+    "payment_of_50000": { "contract_id": "${contract}", "obligation": "payment", "amount": "${eur_50000}" },
+    "cancellation": { "contract_id": "${contract}", "terms_hash": "${terms_hash}", "reason": "SYNTHETIC change of plans" },
+    "acceptance_of_the_amendment": { "thread_id": "${thread}", "proposal_hash": "${proposed}", "terms_hash": "${amended_hash}" },
+
+    "contract": [
+      { "as": "customer", "send": "proposal.submit", "body": "${proposal}", "save": { "thread": "thread_id", "offer": "proposal_hash", "terms_hash": "terms_hash" } },
+      { "as": "provider", "send": "proposal.accept", "body": { "thread_id": "${thread}", "proposal_hash": "${offer}", "terms_hash": "${terms_hash}" }, "save": { "contract": "contract_id" } }
+    ],
+    "deliver": [
+      { "as": "provider", "send": "delivery.submit", "body": "${delivery_of_work}", "save": { "delivery": "delivery_hash" } }
+    ],
+    "accept": [
+      { "as": "customer", "send": "delivery.accept", "body": "${this_delivery}" }
+    ],
+    "pay": [
+      { "as": "customer", "send": "settlement.instruct", "body": "${payment_of_50000}" },
+      { "as": "customer", "query": "contract.get", "params": "${the_contract}", "wait": true, "check": [[["obligations", { "id": "payment" }, "state"], "settled"]] }
+    ],
+    "pay_advance": [
+      { "as": "customer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "advance", "amount": { "currency": "EUR", "amount_minor": 20000 } } },
+      { "as": "customer", "query": "contract.get", "params": "${the_contract}", "wait": true, "check": [[["obligations", { "id": "advance" }, "state"], "settled"]] }
+    ],
+    "amend": [
+      { "as": "provider", "send": "proposal.submit", "body": "${amendment}", "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" } },
+      { "as": "customer", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}" }
+    ],
+    "cancel": [
+      { "as": "customer", "send": "contract.cancel", "body": "${cancellation}" }
+    ]
+  },
+  "setup": [
+    { "as": "provider", "send": "participant.register", "body": {} },
+    { "as": "customer", "send": "participant.register", "body": {} },
+    { "as": "provider", "send": "listing.publish", "body": { "revision": 1, "side": "offer", "category": "service.report", "title": "Reports (synthetic)", "units_total": 2, "valid_until": "${in:30d}" }, "save": { "listing": "listing_id", "listing_hash": "listing_hash" } }
+  ],
+  "cases": [
+    {
+      "id": "obligation-ids-are-unique", "rule": "§8.5",
+      "title": "Two obligations with the same id are refused",
+      "steps": [
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations"], ["${work}", "${work}", "${payment}"]]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "after-names-an-obligation-of-the-same-terms", "rule": "§8.5",
+      "title": "An id in \"after\" that no obligation of the terms has is refused",
+      "steps": [
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations", 1, "after"], ["nothing"]]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "after-names-another-obligation", "rule": "§8.5",
+      "title": "An obligation cannot come after itself",
+      "steps": [
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations", 1, "after"], ["payment"]]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "after-has-no-cycle", "rule": "§8.5",
+      "title": "The delivery after the payment and the payment after the delivery: refused",
+      "steps": [
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations", 0, "after"], ["payment"]]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "what-a-party-owes-fits-an-exact-integer", "rule": "§8.5",
+      "title": "Two payments that are each allowed but together exceed 2^53 - 1 are refused",
+      "steps": [
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations"], [
+          "${work}",
+          { "$use": "payment", "$set": [[["amount_minor"], 9007199254740991]] },
+          { "id": "more", "kind": "pay", "debtor": "customer", "amount_minor": 9007199254740991, "after": ["work"] }
+        ]]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "a-new-contract-needs-an-obligation", "rule": "§8.2",
+      "title": "Terms for a new contract without any obligation are refused; only an amendment may leave none",
+      "steps": [
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "obligations"], []]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "a-new-contract-holds-a-unit", "rule": "§8.2",
+      "title": "Terms for a new contract with no unit are refused; only an amendment may go down to 0",
+      "steps": [
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "units"], 0]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "either-party-can-owe-either-kind", "rule": "§8.5",
+      "title": "A customer may owe a delivery and a provider a payment; each is performed by its debtor and reviewed by its creditor",
+      "steps": [
+        { "run": "contract", "with": { "terms": { "$use": "terms", "$set": [[["obligations"], [
+          "${work}", "${payment}",
+          { "id": "access", "kind": "deliver", "debtor": "customer", "what": "Access to the site" },
+          { "id": "deposit-back", "kind": "pay", "debtor": "provider", "amount_minor": 1000, "what": "deposit returned" }
+        ]]] } } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["totals"], { "currency": "EUR", "customer_owes_minor": 50000, "provider_owes_minor": 1000 }],
+          [["obligations", { "id": "access" }, "state"], "open"],
+          [["obligations", { "id": "deposit-back" }, "state"], "open"]
+        ] },
+        { "as": "provider", "send": "delivery.submit", "body": { "contract_id": "${contract}", "obligation": "access", "evidence": "${evidence}" }, "expect": "forbidden" },
+        { "as": "customer", "send": "delivery.submit", "body": { "contract_id": "${contract}", "obligation": "access", "evidence": "${evidence}" }, "save": { "delivery": "delivery_hash" } },
+        { "as": "customer", "send": "delivery.accept", "body": "${this_delivery}", "expect": "forbidden" },
+        { "as": "provider", "send": "delivery.accept", "body": "${this_delivery}" },
+        { "as": "customer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "deposit-back", "amount": { "currency": "EUR", "amount_minor": 1000 } }, "expect": "forbidden" },
+        { "as": "provider", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "deposit-back", "amount": { "currency": "EUR", "amount_minor": 1000 } } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "wait": true, "check": [
+          [["obligations", { "id": "access" }, "state"], "accepted"],
+          [["obligations", { "id": "deposit-back" }, "state"], "settled"],
+          [["obligations", { "id": "deposit-back" }, "settlement", "payer"], "${did:provider}"],
+          [["obligations", { "id": "deposit-back" }, "settlement", "payee"], "${did:customer}"]
+        ] }
+      ]
+    },
+
+    {
+      "id": "states-of-a-new-contract", "rule": "§9.3",
+      "title": "What has no \"after\" is open from the start, what comes after it is pending, the contract is active; nobody else can read it",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["status"], "active"], [["revision"], 1], [["terms_hash"], "${terms_hash}"], [["cancellation"], null],
+          [["obligations", { "id": "work" }, "state"], "open"],
+          [["obligations", { "id": "payment" }, "state"], "pending"],
+          [["obligations", { "id": "payment" }, "open_since"], null]
+        ] },
+        { "as": "outsider", "query": "contract.get", "params": "${the_contract}", "expect": "forbidden" }
+      ]
+    },
+    {
+      "id": "nothing-is-delivered-ahead-of-the-order", "rule": "§9.3",
+      "title": "A delivery that comes after a payment cannot be submitted while the payment is not settled",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${prepaid}" } },
+        { "as": "provider", "send": "delivery.submit", "body": "${delivery_of_work}", "expect": "invalid_state" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [[["obligations", { "id": "advance" }, "state"], "open"], [["obligations", { "id": "work" }, "state"], "pending"]] }
+      ]
+    },
+    {
+      "id": "nothing-is-paid-ahead-of-the-order", "rule": "§9.3",
+      "title": "A payment that comes after a delivery cannot be instructed while the delivery is not accepted, not even when it was submitted",
+      "steps": [
+        { "run": "contract" },
+        { "as": "customer", "send": "settlement.instruct", "body": "${payment_of_50000}", "expect": "invalid_state" },
+        { "run": "deliver" },
+        { "as": "customer", "send": "settlement.instruct", "body": "${payment_of_50000}", "expect": "invalid_state" }
+      ]
+    },
+    {
+      "id": "a-settled-payment-opens-what-comes-after-it", "rule": "§9.3",
+      "title": "Prepayment: once the advance is settled the delivery is open, and the rest follows the delivery",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${prepaid}" } },
+        { "run": "pay_advance" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [[["obligations", { "id": "work" }, "state"], "open"], [["obligations", { "id": "payment" }, "state"], "pending"], [["status"], "active"]] },
+        { "run": "deliver" }, { "run": "accept" }, { "run": "pay" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [[["status"], "complete"]] }
+      ]
+    },
+    {
+      "id": "only-the-debtor-delivers", "rule": "§9.4",
+      "title": "A delivery by the creditor of the obligation, or by a stranger, is refused",
+      "steps": [
+        { "run": "contract" },
+        { "as": "customer", "send": "delivery.submit", "body": "${delivery_of_work}", "expect": "forbidden" },
+        { "as": "outsider", "send": "delivery.submit", "body": "${delivery_of_work}", "expect": "forbidden" },
+        { "as": "provider", "send": "delivery.submit", "body": "${delivery_of_work}" }
+      ]
+    },
+    {
+      "id": "only-the-creditor-reviews", "rule": "§9.4",
+      "title": "The party that delivered can neither accept nor reject its own delivery; the creditor's acceptance opens the payment",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [[["obligations", { "id": "work" }, "state"], "delivered"], [["obligations", { "id": "payment" }, "state"], "pending"]] },
+        { "as": "provider", "send": "delivery.accept", "body": "${this_delivery}", "expect": "forbidden" },
+        { "as": "provider", "send": "delivery.reject", "body": "${rejection}", "expect": "forbidden" },
+        { "as": "outsider", "send": "delivery.accept", "body": "${this_delivery}", "expect": "forbidden" },
+        { "as": "customer", "send": "delivery.accept", "body": "${this_delivery}" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["obligations", { "id": "work" }, "state"], "accepted"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "accepted_by"], "creditor"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "review", "from"], "${did:customer}"],
+          [["obligations", { "id": "payment" }, "state"], "open"],
+          [["status"], "active"]
+        ] }
+      ]
+    },
+    {
+      "id": "a-rejected-delivery-reopens-the-obligation", "rule": "§9.4",
+      "title": "After a rejection the obligation is open again; the next delivery is attempt 2, and the rejected one can no longer be accepted",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "send": "delivery.submit", "body": "${delivery_of_work}", "save": { "first": "delivery_hash" }, "check": [[["attempt"], 1]] },
+        { "as": "customer", "send": "delivery.reject", "body": { "contract_id": "${contract}", "delivery_hash": "${first}", "reason": "SYNTHETIC: a page is missing" } },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["obligations", { "id": "work" }, "state"], "open"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${first}" }, "status"], "rejected"],
+          [["obligations", { "id": "payment" }, "state"], "pending"]
+        ] },
+        { "as": "provider", "send": "delivery.submit", "body": "${delivery_of_work}", "save": { "delivery": "delivery_hash" }, "check": [[["attempt"], 2]] },
+        { "as": "customer", "send": "delivery.accept", "body": { "contract_id": "${contract}", "delivery_hash": "${first}" }, "expect": "invalid_state" },
+        { "as": "customer", "send": "delivery.accept", "body": "${this_delivery}" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["obligations", { "id": "work" }, "state"], "accepted"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${first}" }, "status"], "rejected"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "status"], "accepted"]
+        ] }
+      ]
+    },
+    {
+      "id": "one-delivery-awaits-review-at-a-time", "rule": "§9.4",
+      "title": "While a delivery awaits review the obligation is not open, so a second delivery for it is refused",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" },
+        { "as": "provider", "send": "delivery.submit", "body": "${delivery_of_work}", "expect": "invalid_state" }
+      ]
+    },
+    {
+      "id": "only-the-debtor-pays", "rule": "§9.6",
+      "title": "An instruction by the creditor of an open payment, or by a stranger, is refused",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" }, { "run": "accept" },
+        { "as": "provider", "send": "settlement.instruct", "body": "${payment_of_50000}", "expect": "forbidden" },
+        { "as": "outsider", "send": "settlement.instruct", "body": "${payment_of_50000}", "expect": "forbidden" },
+        { "as": "customer", "send": "settlement.instruct", "body": "${payment_of_50000}" }
+      ]
+    },
+    {
+      "id": "the-amount-is-exactly-that-of-the-obligation", "rule": "§9.6",
+      "title": "Less, more or another currency is refused; the exact amount is settled, and the record of the simulated rail says that it is simulated",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" }, { "run": "accept" },
+        { "as": "customer", "send": "settlement.instruct", "body": { "$use": "payment_of_50000", "$set": [[["amount", "amount_minor"], 49999]] }, "expect": "amount_mismatch" },
+        { "as": "customer", "send": "settlement.instruct", "body": { "$use": "payment_of_50000", "$set": [[["amount", "amount_minor"], 50001]] }, "expect": "amount_mismatch" },
+        { "as": "customer", "send": "settlement.instruct", "body": { "$use": "payment_of_50000", "$set": [[["amount", "currency"], "USD"]] }, "expect": "amount_mismatch" },
+        { "as": "customer", "send": "settlement.instruct", "body": "${payment_of_50000}", "check": [[["attempt"], 1]] },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "wait": true, "check": [
+          [["obligations", { "id": "payment" }, "state"], "settled"],
+          [["obligations", { "id": "payment" }, "settlement", "status"], "settled"],
+          [["obligations", { "id": "payment" }, "settlement", "simulated"], true],
+          [["obligations", { "id": "payment" }, "settlement", "rail"], "${rail}"],
+          [["obligations", { "id": "payment" }, "settlement", "contract_id"], "${contract}"],
+          [["obligations", { "id": "payment" }, "settlement", "obligation"], "payment"],
+          [["obligations", { "id": "payment" }, "settlement", "terms_hash"], "${terms_hash}"],
+          [["obligations", { "id": "payment" }, "settlement", "amount"], "${eur_50000}"],
+          [["obligations", { "id": "payment" }, "settlement", "payer"], "${did:customer}"],
+          [["obligations", { "id": "payment" }, "settlement", "payee"], "${did:provider}"],
+          [["status"], "complete"]
+        ] }
+      ]
+    },
+    {
+      "id": "a-settled-payment-is-not-paid-again", "rule": "§9.6",
+      "title": "A second instruction for a payment that is settled is refused",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" }, { "run": "accept" }, { "run": "pay" },
+        { "as": "customer", "send": "settlement.instruct", "body": "${payment_of_50000}", "expect": "invalid_state" }
+      ]
+    },
+    {
+      "id": "a-ceiling-cannot-be-paid", "rule": "§9.6",
+      "title": "An obligation with up_to_minor is open and counts in what the customer owes, but no instruction for it is recorded, whatever the amount",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${by_effort}" } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["obligations", { "id": "cap" }, "state"], "open"], [["totals", "customer_owes_minor"], 80000]] },
+        { "as": "customer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "cap", "amount": { "currency": "EUR", "amount_minor": 80000 } }, "expect": "invalid_state" },
+        { "as": "customer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "cap", "amount": { "currency": "EUR", "amount_minor": 30000 } }, "expect": "invalid_state" }
+      ]
+    },
+
+    {
+      "id": "no-lapse-without-a-review-period", "rule": "§9.5",
+      "title": "Without review_days the creditor's silence leaves the delivery awaiting review",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" },
+        { "as": "provider", "send": "delivery.lapse", "body": "${this_delivery}", "expect": "invalid_state" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [[["obligations", { "id": "work" }, "state"], "delivered"]] }
+      ]
+    },
+    {
+      "id": "a-period-of-zero-days-lapses-at-once", "rule": "§9.5",
+      "title": "With review_days 0 the debtor's lapse is recorded at once: accepted by lapse, what depends on it proceeds, and a later rejection is refused",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${review_in_0_days}" } }, { "run": "deliver" },
+        { "as": "provider", "send": "delivery.lapse", "body": "${this_delivery}" },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["obligations", { "id": "work" }, "state"], "accepted"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "accepted_by"], "lapse"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "review"], null],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "lapse", "from"], "${did:provider}"],
+          [["obligations", { "id": "payment" }, "state"], "open"]
+        ] },
+        { "as": "customer", "send": "delivery.reject", "body": "${rejection}", "expect": "invalid_state" },
+        { "as": "provider", "send": "delivery.lapse", "body": "${this_delivery}", "expect": "invalid_state" }
+      ]
+    },
+    {
+      "id": "no-lapse-before-the-period-has-passed", "rule": "§9.5",
+      "title": "With review_days 14 a lapse on the day of the delivery is refused, and the creditor can still decide",
+      "steps": [
+        { "run": "contract", "with": { "terms": { "$use": "terms", "$set": [[["obligations", 0, "review_days"], 14]] } } }, { "run": "deliver" },
+        { "as": "provider", "send": "delivery.lapse", "body": "${this_delivery}", "expect": "invalid_state" },
+        { "as": "customer", "send": "delivery.reject", "body": "${rejection}" }
+      ]
+    },
+    {
+      "id": "only-the-debtor-who-delivered-invokes-the-lapse", "rule": "§9.5",
+      "title": "The creditor and a stranger cannot invoke the lapse",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${review_in_0_days}" } }, { "run": "deliver" },
+        { "as": "customer", "send": "delivery.lapse", "body": "${this_delivery}", "expect": "forbidden" },
+        { "as": "outsider", "send": "delivery.lapse", "body": "${this_delivery}", "expect": "forbidden" },
+        { "as": "provider", "send": "delivery.lapse", "body": "${this_delivery}" }
+      ]
+    },
+    {
+      "id": "no-lapse-on-a-rejected-delivery", "rule": "§9.5",
+      "title": "A delivery the creditor rejected does not await review, so it cannot lapse",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${review_in_0_days}" } }, { "run": "deliver" },
+        { "as": "customer", "send": "delivery.reject", "body": "${rejection}" },
+        { "as": "provider", "send": "delivery.lapse", "body": "${this_delivery}", "expect": "invalid_state" }
+      ]
+    },
+
+    {
+      "id": "nobody-cancels-when-the-terms-say-none", "rule": "§9.7",
+      "title": "With cancellation by \"none\" neither party can cancel, even before anything happened",
+      "steps": [
+        { "run": "contract", "with": { "terms": { "$use": "terms", "$set": [[["cancellation", "by"], "none"]] } } },
+        { "as": "customer", "send": "contract.cancel", "body": "${cancellation}", "expect": "forbidden" },
+        { "as": "provider", "send": "contract.cancel", "body": "${cancellation}", "expect": "forbidden" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [[["status"], "active"]] }
+      ]
+    },
+    {
+      "id": "only-the-party-the-terms-name-cancels", "rule": "§9.7",
+      "title": "With cancellation by \"customer\" the provider and a stranger are refused; the customer's cancellation makes every obligation void",
+      "steps": [
+        { "run": "contract", "with": { "terms": { "$use": "terms", "$set": [[["cancellation", "by"], "customer"]] } } },
+        { "as": "provider", "send": "contract.cancel", "body": "${cancellation}", "expect": "forbidden" },
+        { "as": "outsider", "send": "contract.cancel", "body": "${cancellation}", "expect": "forbidden" },
+        { "as": "customer", "send": "contract.cancel", "body": "${cancellation}" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["status"], "cancelled"],
+          [["obligations", { "id": "work" }, "state"], "void"],
+          [["obligations", { "id": "payment" }, "state"], "void"],
+          [["cancellation", "envelope", "from"], "${did:customer}"]
+        ] }
+      ]
+    },
+    {
+      "id": "a-cancellation-cites-the-current-terms", "rule": "§9.7",
+      "title": "After an amendment, a cancellation that cites the terms before it is refused",
+      "steps": [
+        { "run": "contract" }, { "run": "amend" },
+        { "as": "customer", "send": "contract.cancel", "body": "${cancellation}", "expect": "invalid_state" },
+        { "as": "customer", "send": "contract.cancel", "body": { "$use": "cancellation", "$set": [[["terms_hash"], "${amended_hash}"]] } }
+      ]
+    },
+    {
+      "id": "no-cancellation-after-an-accepted-delivery", "rule": "§9.7",
+      "title": "The right to cancel ends for both parties with the first accepted delivery",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" }, { "run": "accept" },
+        { "as": "customer", "send": "contract.cancel", "body": "${cancellation}", "expect": "invalid_state" },
+        { "as": "provider", "send": "contract.cancel", "body": "${cancellation}", "expect": "invalid_state" }
+      ]
+    },
+    {
+      "id": "no-cancellation-after-a-settled-payment", "rule": "§9.7",
+      "title": "The right to cancel ends with the first settled payment: a party that must not lose its work puts a payment first",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${prepaid}" } },
+        { "run": "pay_advance" },
+        { "as": "customer", "send": "contract.cancel", "body": "${cancellation}", "expect": "invalid_state" }
+      ]
+    },
+    {
+      "id": "a-submitted-delivery-does-not-prevent-cancellation", "rule": "§9.7",
+      "title": "A delivery that only awaits review becomes void with the rest, and can no longer be accepted",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" }, { "run": "cancel" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["status"], "cancelled"],
+          [["obligations", { "id": "work" }, "state"], "void"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "status"], "void"]
+        ] },
+        { "as": "customer", "send": "delivery.accept", "body": "${this_delivery}", "expect": "invalid_state" }
+      ]
+    },
+    {
+      "id": "a-cancellation-returns-the-units", "rule": "§9.7",
+      "title": "The unit the contract held is available on the listing again",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "query": "listings.mine", "check": [[["items", 0, "units_available"], 1]] },
+        { "run": "cancel" },
+        { "as": "provider", "query": "listings.mine", "check": [[["items", 0, "units_available"], 2], [["items", 0, "status"], "open"]] }
+      ]
+    },
+    {
+      "id": "cancelled-is-final", "rule": "§9.7",
+      "title": "A cancelled contract cannot be cancelled again, performed or amended",
+      "steps": [
+        { "run": "contract" }, { "run": "cancel" },
+        { "as": "provider", "send": "contract.cancel", "body": "${cancellation}", "expect": "invalid_state" },
+        { "as": "provider", "send": "delivery.submit", "body": "${delivery_of_work}", "expect": "invalid_state" },
+        { "as": "provider", "send": "proposal.submit", "body": "${amendment}", "expect": "invalid_state" }
+      ]
+    },
+
+    {
+      "id": "a-change-order", "rule": "§9.8",
+      "title": "An amendment that adds a delivery and its payment: proposed by one party, nothing changes; accepted by the other, revision 2 of the same contract",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations"], ["${work}", "${payment}", "${extra}", "${extra_fee}"]]] }, "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" }, "check": [[["contract_id"], "${contract}"]] },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["revision"], 1], [["terms_hash"], "${terms_hash}"], [["amendments", 0, "status"], "live"]] },
+        { "as": "customer", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "check": [[["contract_id"], "${contract}"], [["revision"], 2]] },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["id"], "${contract}"], [["revision"], 2], [["status"], "active"],
+          [["terms_hash"], "${amended_hash}"],
+          [["terms", "amends"], { "contract_id": "${contract}", "terms_hash": "${terms_hash}" }],
+          [["revisions", 0, "terms_hash"], "${terms_hash}"],
+          [["revisions", 1, "terms_hash"], "${amended_hash}"],
+          [["amendments", 0, "status"], "accepted"],
+          [["obligations", { "id": "work" }, "state"], "open"],
+          [["obligations", { "id": "payment" }, "state"], "pending"],
+          [["obligations", { "id": "extra" }, "state"], "open"],
+          [["obligations", { "id": "extra-fee" }, "state"], "pending"],
+          [["totals", "customer_owes_minor"], 65000]
+        ] }
+      ]
+    },
+    {
+      "id": "an-amendment-is-accepted-by-the-other-party", "rule": "§9.8",
+      "title": "Its author and a stranger cannot accept an amendment proposal",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "send": "proposal.submit", "body": "${amendment}", "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" } },
+        { "as": "provider", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "expect": "forbidden" },
+        { "as": "outsider", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "expect": "forbidden" },
+        { "as": "customer", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}" }
+      ]
+    },
+    {
+      "id": "only-a-party-proposes-an-amendment", "rule": "§9.8",
+      "title": "An amendment proposal by a stranger is refused, with the same answer as one for a contract that does not exist",
+      "steps": [
+        { "run": "contract" },
+        { "as": "outsider", "send": "proposal.submit", "body": "${amendment}", "expect": "forbidden" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "amends", "contract_id"], "ctr_000000000000000000000000"]] }, "expect": "forbidden" }
+      ]
+    },
+    {
+      "id": "an-amendment-is-not-a-proposal-on-a-listing", "rule": "§8.2",
+      "title": "A proposal whose terms amend a contract and that also names a listing is refused",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["listing_id"], "${listing}"], [["listing_hash"], "${listing_hash}"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "an-obligation-id-is-never-used-again", "rule": "§9.8",
+      "title": "An id that an earlier revision used and a later one removed cannot be added again, not even with the same content",
+      "steps": [
+        { "run": "contract" },
+        { "run": "amend", "with": { "amended": { "$use": "amended", "$set": [[["obligations"], ["${work}"]]] } } },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [[["revision"], 2], [["obligations", { "id": "payment" }, "state"], "void"], [["status"], "active"]] },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [
+          [["seq"], 2], [["supersedes"], "${proposed}"], [["terms", "amends", "terms_hash"], "${amended_hash}"],
+          [["terms", "obligations"], ["${work}", "${payment}"]]
+        ] }, "expect": "terms_invalid" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [
+          [["seq"], 2], [["supersedes"], "${proposed}"], [["terms", "amends", "terms_hash"], "${amended_hash}"],
+          [["terms", "obligations"], ["${work}", { "$use": "payment", "$set": [[["id"], "payment-2"]] }]]
+        ] } }
+      ]
+    },
+    {
+      "id": "a-kept-obligation-changes-only-its-date", "rule": "§9.8",
+      "title": "Changing what is owed, how much, or by whom under an existing id is refused; a new \"due\" is the one change in place",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations", 0, "what"], "Report and appendix"]] }, "expect": "terms_invalid" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations", 1, "amount_minor"], 40000]] }, "expect": "terms_invalid" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations", 0, "debtor"], "customer"]] }, "expect": "terms_invalid" },
+        { "run": "amend" },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["revision"], 2], [["obligations", { "id": "work" }, "due"], { "within_days": 10 }], [["obligations", { "id": "work" }, "state"], "open"]] }
+      ]
+    },
+    {
+      "id": "only-pending-or-open-obligations-can-be-removed", "rule": "§9.8",
+      "title": "An obligation whose delivery awaits review, or is accepted, cannot be removed by an amendment",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations"], []], [["terms", "units"], 0]] }, "expect": "invalid_state" },
+        { "run": "accept" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations"], []], [["terms", "units"], 0]] }, "expect": "invalid_state" }
+      ]
+    },
+    {
+      "id": "an-amendment-cites-the-current-terms", "rule": "§9.8",
+      "title": "A proposal built on the terms before the last amendment is stale",
+      "steps": [
+        { "run": "contract" }, { "run": "amend" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["seq"], 2], [["supersedes"], "${proposed}"], [["terms", "obligations", 0, "due"], { "within_days": 20 }]] }, "expect": "proposal_stale" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["seq"], 2], [["supersedes"], "${proposed}"], [["terms", "obligations", 0, "due"], { "within_days": 20 }], [["terms", "amends", "terms_hash"], "${amended_hash}"]] } }
+      ]
+    },
+    {
+      "id": "an-amendment-goes-stale-when-its-obligation-moved", "rule": "§9.8",
+      "title": "A proposal to remove an obligation cannot be accepted after a delivery was recorded for it, even if the obligation is open again; it stays stale",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "obligations"], []], [["terms", "units"], 0]] }, "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" } },
+        { "run": "deliver" },
+        { "as": "customer", "send": "delivery.reject", "body": "${rejection}" },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["obligations", { "id": "work" }, "state"], "open"]] },
+        { "as": "customer", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "expect": "proposal_stale" },
+        { "as": "customer", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "expect": "proposal_stale" },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["revision"], 1], [["status"], "active"]] }
+      ]
+    },
+    {
+      "id": "an-amendment-of-a-cancelled-contract-is-stale", "rule": "§9.8",
+      "title": "A proposal recorded before the contract was cancelled cannot be accepted afterwards",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "send": "proposal.submit", "body": "${amendment}", "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" } },
+        { "run": "cancel" },
+        { "as": "customer", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}", "expect": "proposal_stale" }
+      ]
+    },
+    {
+      "id": "an-amendment-can-accept-a-delivery", "rule": "§9.8",
+      "title": "Accepted as it is, for a lower price: one step accepts the delivery, removes the pending payment and adds a lower one",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" },
+        { "as": "customer", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [
+          [["terms", "amends", "accept_deliveries"], ["${delivery}"]],
+          [["terms", "obligations"], ["${work}", { "id": "payment-reduced", "kind": "pay", "debtor": "customer", "amount_minor": 40000, "after": ["work"] }]]
+        ] }, "save": { "proposed": "proposal_hash", "amended_hash": "terms_hash" } },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [[["obligations", { "id": "work" }, "state"], "delivered"], [["revision"], 1]] },
+        { "as": "provider", "send": "proposal.accept", "body": "${acceptance_of_the_amendment}" },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["revision"], 2],
+          [["obligations", { "id": "work" }, "state"], "accepted"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "status"], "accepted"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "accepted_by"], "amendment"],
+          [["obligations", { "id": "work" }, "deliveries", { "hash": "${delivery}" }, "review"], null],
+          [["obligations", { "id": "payment" }, "state"], "void"],
+          [["obligations", { "id": "payment-reduced" }, "state"], "open"],
+          [["totals", "customer_owes_minor"], 40000]
+        ] }
+      ]
+    },
+    {
+      "id": "accept-deliveries-names-a-delivery-awaiting-review", "rule": "§9.8",
+      "title": "An amendment cannot accept a delivery that was rejected, or a hash that is no delivery of the contract",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" },
+        { "as": "customer", "send": "delivery.reject", "body": "${rejection}" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "amends", "accept_deliveries"], ["${delivery}"]]] }, "expect": "invalid_state" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "amends", "accept_deliveries"], ["${sha256:unknown}"]]] }, "expect": "invalid_state" },
+        { "as": "provider", "send": "proposal.submit", "body": "${amendment}" }
+      ]
+    },
+    {
+      "id": "units-cannot-rise", "rule": "§9.8",
+      "title": "An amendment cannot raise the units a contract holds, even when the listing has units left",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "query": "listings.mine", "check": [[["items", 0, "units_available"], 1]] },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "units"], 2]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "an-agreed-ending-frees-the-units", "rule": "§9.8",
+      "title": "An amendment that removes what is still open and lowers the units to 0: every obligation void, the contract complete, the unit back on the listing",
+      "steps": [
+        { "run": "contract" },
+        { "run": "amend", "with": { "amended": { "$use": "amended", "$set": [[["obligations"], []], [["units"], 0]] } } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["revision"], 2], [["status"], "complete"], [["terms", "units"], 0], [["cancellation"], null],
+          [["obligations", { "id": "work" }, "state"], "void"],
+          [["obligations", { "id": "payment" }, "state"], "void"]
+        ] },
+        { "as": "provider", "query": "listings.mine", "check": [[["items", 0, "units_available"], 2]] }
+      ]
+    },
+    {
+      "id": "what-an-amendment-cannot-change", "rule": "§9.8",
+      "title": "Title and currency are fixed for the life of a contract; notes and the cancellation term can change",
+      "steps": [
+        { "run": "contract" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "title"], "Something else"]] }, "expect": "terms_invalid" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "currency"], "USD"]] }, "expect": "terms_invalid" },
+        { "as": "provider", "send": "proposal.submit", "body": { "$use": "amendment", "$set": [[["terms", "notes"], "SYNTHETIC note"], [["terms", "cancellation", "by"], "none"]] } }
+      ]
+    },
+    {
+      "id": "a-refund-reopens-a-complete-contract", "rule": "§9.3",
+      "title": "Complete is not final: an amendment that adds a payment owed by the provider makes the contract active until that payment is settled",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" }, { "run": "accept" }, { "run": "pay" },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["status"], "complete"]] },
+        { "run": "amend", "with": { "amended": { "$use": "amended", "$set": [[["obligations"], ["${work}", "${payment}", "${refund}"]]] } } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["status"], "active"], [["revision"], 2],
+          [["obligations", { "id": "work" }, "state"], "accepted"],
+          [["obligations", { "id": "payment" }, "state"], "settled"],
+          [["obligations", { "id": "refund" }, "state"], "open"],
+          [["totals", "provider_owes_minor"], 5000]
+        ] },
+        { "as": "provider", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "refund", "amount": { "currency": "EUR", "amount_minor": 5000 } } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "wait": true, "check": [[["obligations", { "id": "refund" }, "state"], "settled"], [["status"], "complete"]] }
+      ]
+    },
+    {
+      "id": "a-ceiling-is-billed-by-amendment", "rule": "§9.8",
+      "title": "To bill against a ceiling, both parties replace it by a payment of the agreed amount and a new ceiling for the rest",
+      "steps": [
+        { "run": "contract", "with": { "terms": "${by_effort}" } },
+        { "run": "amend", "with": { "amended": { "$use": "amended", "$set": [[["obligations"], [
+          "${work}",
+          { "id": "bill-1", "kind": "pay", "debtor": "customer", "amount_minor": 30000, "what": "first bill" },
+          { "id": "cap-2", "kind": "pay", "debtor": "customer", "up_to_minor": 50000, "what": "fee by effort, the rest at most" }
+        ]]] } } },
+        { "as": "customer", "send": "settlement.instruct", "body": { "contract_id": "${contract}", "obligation": "bill-1", "amount": { "currency": "EUR", "amount_minor": 30000 } } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "wait": true, "check": [
+          [["obligations", { "id": "bill-1" }, "state"], "settled"],
+          [["obligations", { "id": "cap" }, "state"], "void"],
+          [["obligations", { "id": "cap-2" }, "state"], "open"],
+          [["totals", "customer_owes_minor"], 80000],
+          [["status"], "active"]
+        ] }
+      ]
+    },
+
+    {
+      "id": "a-notice-changes-nothing", "rule": "§9.9",
+      "title": "A notice is recorded with its text; no obligation moves, the status stays what it was, and the delivery it complains about can still be accepted",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" },
+        { "as": "customer", "send": "contract.notice", "body": { "contract_id": "${contract}", "obligation": "work", "delivery_hash": "${delivery}", "text": "SYNTHETIC notice: a page of the report is missing." } },
+        { "as": "provider", "query": "contract.get", "params": "${the_contract}", "check": [
+          [["notices", 0, "envelope", "from"], "${did:customer}"],
+          [["notices", 0, "envelope", "body", "text"], "SYNTHETIC notice: a page of the report is missing."],
+          [["status"], "active"], [["revision"], 1],
+          [["obligations", { "id": "work" }, "state"], "delivered"],
+          [["obligations", { "id": "payment" }, "state"], "pending"]
+        ] },
+        { "as": "provider", "query": "contracts.list", "check": [[["items", 0, "contract_id"], "${contract}"], [["items", 0, "notices"], 1], [["items", 0, "status"], "active"]] },
+        { "run": "accept" }
+      ]
+    },
+    {
+      "id": "a-notice-after-cancellation", "rule": "§9.9",
+      "title": "Either party can put a notice on the record of a cancelled contract",
+      "steps": [
+        { "run": "contract" }, { "run": "cancel" },
+        { "as": "provider", "send": "contract.notice", "body": { "contract_id": "${contract}", "text": "SYNTHETIC notice after the cancellation." } },
+        { "as": "customer", "send": "contract.notice", "body": { "contract_id": "${contract}", "text": "SYNTHETIC answer." } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["status"], "cancelled"], [["notices", 0, "envelope", "from"], "${did:provider}"], [["notices", 1, "envelope", "from"], "${did:customer}"]] }
+      ]
+    },
+    {
+      "id": "a-notice-after-completion", "rule": "§9.9",
+      "title": "A notice on a complete contract is recorded and leaves it complete",
+      "steps": [
+        { "run": "contract" }, { "run": "deliver" }, { "run": "accept" }, { "run": "pay" },
+        { "as": "customer", "send": "contract.notice", "body": { "contract_id": "${contract}", "obligation": "work", "text": "SYNTHETIC defect notice after completion." } },
+        { "as": "customer", "query": "contract.get", "params": "${the_contract}", "check": [[["status"], "complete"], [["notices", 0, "envelope", "body", "obligation"], "work"]] }
+      ]
+    },
+    {
+      "id": "only-a-party-sends-a-notice", "rule": "§9.9",
+      "title": "A notice by a stranger is refused",
+      "steps": [
+        { "run": "contract" },
+        { "as": "outsider", "send": "contract.notice", "body": { "contract_id": "${contract}", "text": "SYNTHETIC notice by a stranger." }, "expect": "forbidden" },
+        { "as": "provider", "send": "contract.notice", "body": { "contract_id": "${contract}", "text": "SYNTHETIC notice by a party." } }
+      ]
+    },
+    {
+      "id": "a-notice-names-what-the-contract-has", "rule": "§9.9",
+      "title": "An obligation id no revision has used, or a hash that is no delivery of the contract, is refused; an obligation that became void can still be named",
+      "steps": [
+        { "run": "contract" },
+        { "as": "customer", "send": "contract.notice", "body": { "contract_id": "${contract}", "obligation": "nothing", "text": "SYNTHETIC notice." }, "expect": "not_found" },
+        { "as": "customer", "send": "contract.notice", "body": { "contract_id": "${contract}", "delivery_hash": "${sha256:unknown}", "text": "SYNTHETIC notice." }, "expect": "not_found" },
+        { "run": "amend", "with": { "amended": { "$use": "amended", "$set": [[["obligations"], ["${work}"]]] } } },
+        { "as": "customer", "send": "contract.notice", "body": { "contract_id": "${contract}", "obligation": "payment", "text": "SYNTHETIC notice about the payment that was removed." } }
+      ]
+    }
+  ]
+}

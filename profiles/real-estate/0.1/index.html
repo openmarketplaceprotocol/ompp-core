@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile real-estate/0.1 – Open Marketplace Protocol</title>
+<meta name="description" content="Property listings and pre-contract agreements; never a lease or a deed">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="icon" href="../../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../../index.html"><img src="../../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../../spec/0.1/">Specification</a></li><li><a href="../../../schemas/0.1/">Schemas</a></li><li><a href="../../" aria-current="page">Profiles</a></li><li><a href="../../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1 id="profile-real-estate01">Profile real-estate/0.1</h1>
+<p><strong>Identifier:</strong> <code>https://openmarketplaceprotocol.org/profiles/real-estate/0.1</code> · <strong>Kind:</strong> domain · <strong>Rules:</strong> none · <strong>Status:</strong> draft</p>
+<p>Vocabulary for property listings and for agreements that come before a lease or a sale.</p>
+<h2 id="listing">Listing</h2>
+<p><code>transaction</code> (<code>rent</code> or <code>sale</code>) and <code>property_type</code> are required. Optional: living and plot
+area in whole square metres, <code>rooms</code> as text in half steps (<code>&quot;2.5&quot;</code>), year built,
+<code>available_from</code>, <code>furnished</code>, <code>energy_class</code>, and for rentals monthly cold rent, service
+charges and deposit in minor units. These describe the property and the lease or sale somebody
+may conclude later. They are not amounts of any contract under this profile.</p>
+<h2 id="terms">Terms</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agreement</code> (required)</td>
+<td><code>viewing</code>, <code>reservation</code> or <code>letter-of-intent</code></td>
+</tr>
+<tr>
+<td><code>not_a_lease_or_deed</code> (required)</td>
+<td>The constant <code>true</code></td>
+</tr>
+<tr>
+<td><code>intended_start</code>, <code>hold_until</code></td>
+<td>Dates, as information</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the two parties owe each other under such an agreement is said by the obligations of the
+terms (specification §8.5), as in every contract. For a reservation that can be the
+confirmation that the property is held until a day, and a reservation fee after it:</p>
+<pre><code class="language-json">&quot;obligations&quot;: [
+  { &quot;id&quot;: &quot;hold&quot;, &quot;kind&quot;: &quot;deliver&quot;, &quot;debtor&quot;: &quot;provider&quot;, &quot;what&quot;: &quot;Written confirmation that the flat is held for the applicant until 1 March 2027&quot;, &quot;due&quot;: { &quot;by&quot;: &quot;2027-02-01T00:00:00Z&quot; } },
+  { &quot;id&quot;: &quot;fee&quot;, &quot;kind&quot;: &quot;pay&quot;, &quot;debtor&quot;: &quot;customer&quot;, &quot;amount_minor&quot;: 30000, &quot;what&quot;: &quot;reservation fee&quot;, &quot;after&quot;: [&quot;hold&quot;] }
+],
+&quot;cancellation&quot;: { &quot;by&quot;: &quot;either&quot; },
+&quot;profiles&quot;: { &quot;https://openmarketplaceprotocol.org/profiles/real-estate/0.1&quot;: { &quot;agreement&quot;: &quot;reservation&quot;, &quot;not_a_lease_or_deed&quot;: true, &quot;hold_until&quot;: &quot;2027-03-01&quot; } }
+</code></pre>
+<p><code>hold_until</code> and <code>intended_start</code> change nothing by themselves: no state of a contract changes
+because a date passes (specification §8.5).</p>
+<h2 id="what-it-cannot-express-by-design">What it cannot express, by design</h2>
+<p>A lease and a conveyance are not in the vocabulary, and the mandatory constant makes every
+contract under this profile say so about itself. What the law requires for those (in Germany,
+a notarised deed for a sale) happens outside the protocol. A listing for a sale is an
+invitation to arrange a viewing or a reservation, nothing more.</p>
+<p><strong>Viewings.</strong> Every contract holds at least one unit of its listing, so a viewing agreed on the
+listing of a single flat takes the flat off the market. Arrange viewings by inquiry
+(specification §7.8), or on a listing of their own with one unit per slot, linked to the flat
+with <code>part-of</code>.</p>
+<p>Rent is not an obligation of a contract under this profile either. A reservation fee or a
+deposit handed over with it can be a payment; a deposit that comes back is a later payment by
+the provider. The monthly rent of a lease has no fixed end and cannot be written as
+obligations in version 0.1 (specification §17), which is one more reason why a contract here
+is never the lease.</p>
+<h2 id="files">Files</h2>
+<p>Served here unchanged, from <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/tree/7484cfdee50aa71e274cf5fd3e7c58452afb524a/profiles/real-estate/0.1">the repository</a>.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it is</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="profile.json">profile.json</a></td><td>Manifest: identifier, kind, parts, declared rules</td><td class="num">306</td><td><code class="hash">6430efc72e1c27ea65b0d4674408341d1953f9b72bd4f2193f8e128e6b6b7ed0</code></td></tr><tr><td><a href="schema.json">schema.json</a></td><td>JSON Schema of the profile's data</td><td class="num">2,529</td><td><code class="hash">0103595b928dbd39dc8ab70d7bfff1cc8c240d4df79dbabc4265e6a08653346f</code></td></tr><tr><td><a href="cases.json">cases.json</a></td><td>Conformance cases (6)</td><td class="num">4,692</td><td><code class="hash">dec57c65ef07b313ef3cc5c02039a2068720a772fd3479e593c1df711e7033ea</code></td></tr><tr><td><a href="README.md">README.md</a></td><td>The text below, as its authors wrote it (Markdown)</td><td class="num">2,949</td><td><code class="hash">b7642003136e4c035fb53d5d9ea91d514b330554196b8123a6346e1a059bf1c5</code></td></tr></tbody></table></div></main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Marketplace Protocol</title>
+<meta name="description" content="The Open Marketplace Protocol: an open, MIT-licensed protocol for offers and demand across independent marketplaces. Draft 0.1, a demonstration; not a marketplace.">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="index.html"><img src="assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="spec/0.1/">Specification</a></li><li><a href="schemas/0.1/">Schemas</a></li><li><a href="profiles/">Profiles</a></li><li><a href="spec/0.1/conformance/">Conformance</a></li><li><a href="security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<div class="opening">
+<h1>A protocol for offers and demand across independent marketplaces</h1>
+<p>An open, MIT-licensed protocol that lets independent marketplaces, people and software agents
+publish offers and requests, negotiate, contract, deliver and settle with each other, with no
+platform in the middle. Something like HTTP, for markets.</p>
+</div>
+<section class="exchange" aria-labelledby="one-exchange">
+<h2 id="one-exchange">One exchange, end to end</h2>
+<p>A customer on one marketplace, a provider on another. This is <a href="spec/0.1/#appendix-b-one-exchange-end-to-end">appendix B of the specification</a>, word for word.</p>
+<ol class="ledger">
+<li>Customer → node A: <code>participant.register</code>, <code>listing.publish</code> (side <code>request</code>, private
+commitment; private section alongside). Receipt: <code>listing_id</code>, <code>listing_hash</code>.</li>
+<li>Node B reads A's feed, verifies the record, indexes it.</li>
+<li>Provider, registered at B, finds the listing on B. → B (addressed to A):
+<code>access.request</code>. Customer → A: <code>access.grant</code>. Provider reads the private section and
+documents through B and checks them against commitment and hashes.</li>
+<li>Provider → B (addressed to A): <code>proposal.submit</code> with <code>seq: 1</code>, <code>supersedes: null</code> and
+terms with two obligations: a delivery, and a payment <code>after</code> it. B relays; the answer is
+A's receipt.</li>
+<li>Customer's agent → A: <code>proposal.submit</code> with <code>seq: 2</code>, <code>supersedes: &lt;hash of 1&gt;</code> (a
+counter-offer), within its mandate's limits.</li>
+<li>Provider → B (addressed to A): <code>proposal.accept</code> citing the hash of proposal 2 and its
+terms hash. A forms the contract; the delivery is <code>open</code>, the payment <code>pending</code>.</li>
+<li>Provider: <code>delivery.submit</code> naming the delivery obligation. Customer: <code>delivery.accept</code>
+citing the delivery hash; the payment becomes <code>open</code>. Customer: <code>settlement.instruct</code>
+naming the payment. A records the rail's report; the contract is <code>complete</code>.</li>
+<li>Later the parties agree a refund: an amendment proposal adds a payment owed by the
+provider; its acceptance makes revision 2 and the contract <code>active</code> again.</li>
+</ol>
+<p>An exchange of this kind, from the request to an agreed amendment, is in the test vectors with
+all hashes and signatures.</p>
+</section>
+<section aria-labelledby="what-is-here">
+<h2 id="what-is-here">What is here</h2>
+<dl class="here">
+<dt><a href="spec/0.1/">The specification, version 0.1</a></dt><dd>The source of truth: model, identity, signed messages, mandates, listings, negotiation, contracts, profiles, the HTTP binding, federation. With its OpenAPI description and test vectors.</dd>
+<dt><a href="schemas/0.1/">The schemas</a></dt><dd>12 JSON Schemas, each served unchanged under the address that is its identifier.</dd>
+<dt><a href="profiles/">The profiles</a></dt><dd>Vocabulary and rules of sectors and mechanisms, each with a version of its own: goods, real estate, professional review, a sealed-bid auction, a reward pool. The core holds none of them.</dd>
+<dt><a href="spec/0.1/conformance/">Conformance</a></dt><dd>91 cases for the core that any node can be played against, and how an independent client checks an implementation.</dd>
+<dt><a href="docs/profile-interface/">Profiles and the core</a></dt><dd>How a node is told which profiles to offer, and what the code of a profile's rules may rely on.</dd>
+<dt><a href="identifiers/">Identifiers</a></dt><dd>Every address the protocol uses as a name, and the document served for it.</dd>
+<dt>The source</dt><dd><a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a>: specification, schemas, a reference node and a client without dependencies. <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>: the profiles and the code of their rules. Both under the <a href="licence/">MIT licence</a>.</dd>
+</dl>
+</section>
+<section aria-labelledby="what-it-does">
+<h2 id="what-it-does">What it does</h2>
+<ul>
+<li><strong>Offers and requests are the same thing.</strong> A listing has a side; anyone answers it with a
+proposal containing complete terms; either side can counter; a contract exists only when
+the other side signs an acceptance of exactly those terms.</li>
+<li><strong>Contracts say who owes what, in which order.</strong> Instalments, prepayment, retention, work billed
+by effort against a ceiling, goods and installation in one contract. A change order, a price
+reduction, a refund or an agreed ending is an amendment both sides sign; the record keeps
+every revision. A review period keeps silence from freezing a contract.</li>
+<li><strong>Open to all, or to a chosen party.</strong> A request can be addressed to one architect or five
+bidders; nobody else sees it, and none learns who else was asked. A question that binds
+nobody can come first, also to a party on a marketplace yours does not know.</li>
+<li><strong>Identity is a key</strong>, valid on every marketplace. No account at a central party.</li>
+<li><strong>Agents act under mandates</strong>: signed by their principal, limited in scope, money per
+contract and in total, categories and time. Nodes enforce them. Some acts stay with the
+human.</li>
+<li><strong>Everything binding is signed by whoever it binds</strong>, and a node's &quot;recorded&quot; is never an
+agreement (<a href="spec/0.1/#11-acknowledgements-that-must-not-be-confused">acknowledgements that must not be confused</a>).</li>
+<li><strong>Private project data never enters discovery.</strong> The public listing carries a salted hash;
+the content is disclosed per party by grant.</li>
+<li><strong>Independent nodes.</strong> Each has only its own state. Nodes read each other's signed feeds
+and relay their own participants' messages, queueing while the other side is down.</li>
+<li><strong>Work composes.</strong> A planning contract, an independent review of its result, the execution
+and the purchase of materials are four contracts between different small parties, joined by
+links; what was delivered under one can be passed on to whoever is let in to the next.</li>
+<li><strong>A rule can decide an award, where the owner wants that.</strong> A listing can follow a mechanism,
+a profile whose rules say which proposal can be accepted: an auction, the split of a bounty.
+The core has the points at which such rules can refuse, and no mechanism of its own; the
+award stays a signed acceptance.</li>
+<li><strong>Price and payout are two things.</strong> A contract is in one currency. The terms can say in which
+country and asset each party is paid out, and a node says what its rail can do before anything
+binds. This is tried against a mock of a provider only.</li>
+<li><strong>Domains are profiles</strong>, not core, and none is bundled. A profile can only narrow what
+core accepts; a jurisdiction profile can only restrict a domain profile; a node offers a
+vocabulary profile when it is told of its directory, and a profile with rules only if it
+was also handed code for every one of them.</li>
+</ul>
+</section>
+<section aria-labelledby="what-was-verified">
+<h2 id="what-was-verified">What was verified, and what was not</h2>
+<p>In short: every message is tried in every
+state from every kind of sender; 33 generated scenarios cover all pairs of 27 circumstances; an
+independent Python client carries out a complete exchange and checks every published vector;
+the conformance cases pass with two independently written runners; a node killed under load
+loses nothing it had acknowledged; five independent reviews looked for ways around the rules,
+and what they found is fixed and has a test.</p>
+<p>That does <strong>not</strong> cover: there is one node implementation; everything ran on one machine without TLS; no soak
+test and no hostile load; nobody from a trade has checked the scenarios; no legal assessment.
+And a review is not an audit: &quot;independent&quot; above means a reviewer that did not write what it
+reviewed. No security firm and no other outside party has audited the specification or the code.</p>
+</section>
+<section aria-labelledby="limits">
+<h2 id="limits">Limits you must know</h2>
+<ul>
+<li><strong>A deposit that was paid is gone from the protocol's view.</strong> If nothing comes, 0.1 records it and
+your notice; it cannot end the contract or get the money back without the other side. The
+same goes for a statutory right to withdraw. Deciding a dispute is outside.</li>
+<li><strong>Settlement is simulated.</strong> A bank transfer can be written down as what both sides confirm;
+no node sees money, and no mandate limit counts it. The terms can say in which country and
+asset a party is paid out, and a rail can say what it can do, but the only rail that does is a
+<strong>mock of a payment provider</strong> with invented corridors and rates. No real provider is
+connected, and nothing here shows that a payout to any country can be made.</li>
+<li><strong>A mechanism is the host's word.</strong> The host reads every proposal it hosts, also a sealed
+one, and nobody is forced to award. What a mechanism can do is said by its profile.</li>
+<li><strong>Who a key belongs to</strong> you have to know from elsewhere. Qualifications are self-asserted.</li>
+<li><strong>Agents are bounded, not wise.</strong> Limits hold per node. An agent that is itself the other party is
+refused; one that hides behind a second key is not recognised.</li>
+<li>The host of a listing can read what it hosts, also an addressed listing.</li>
+<li>The reference node keeps state in memory, cannot delete recorded data, has no rate limits
+and no key rotation. Links between contracts are verified only on one host.</li>
+<li>The identifiers are https addresses under <code>openmarketplaceprotocol.org</code>, a domain registered
+for the project; they are names and are never fetched.</li>
+</ul>
+<p>More: <a href="https://github.com/openmarketplaceprotocol/ompp-core/blob/47d9159a265c260e6c2097b722c8f2be4e5678c8/docs/security/release-readiness.md">release-readiness review</a>.</p>
+</section>
+<section aria-labelledby="report">
+<h2 id="report">Found a problem?</h2>
+<p>A security problem is reported privately: <a href="security/">how to report one</a>. Anything else is an issue in the repository it concerns.</p>
+</section>
+</main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

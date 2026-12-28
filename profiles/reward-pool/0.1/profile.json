@@ -1,0 +1,74 @@
+{
+  "id": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1",
+  "name": "reward-pool",
+  "version": "0.1",
+  "title": "One reward split exactly among several roles, each paid under a two-party contract of its own",
+  "kind": "mechanism",
+  "status": "draft",
+  "parts": [
+    "listing",
+    "terms"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "on": "listing.publish",
+      "error": "terms_invalid",
+      "summary": "The pool is well formed: a request; the pool is the listing's fixed price; pool times awards is an exact amount; units_total is awards times the number of shares; every share has a role of its own; nobody is named for two shares, and the owner for none."
+    },
+    {
+      "id": "R2",
+      "on": "listing.publish",
+      "error": "terms_invalid",
+      "summary": "Every share is at least one minor unit of the pool split by the weights: whole units by weight, the rest one unit each to the largest remainders, the earlier share first among equals."
+    },
+    {
+      "id": "R3",
+      "on": "listing.publish",
+      "error": "invalid_state",
+      "summary": "While a contract formed from the pool stands, the listing cannot be revised, whether or not that contract still holds a unit of it."
+    },
+    {
+      "id": "R4",
+      "on": "proposal.submit",
+      "error": "forbidden",
+      "summary": "The owner submits no proposal in a thread of the pool, and a share named for a party is claimed by that party only."
+    },
+    {
+      "id": "R5",
+      "on": "proposal.submit",
+      "error": "terms_invalid",
+      "summary": "A claim names one role of the pool; under it the sponsor owes exactly that role's share, in fixed amounts, for one unit, and the claimant owes no money. The amount is recorded as check 'allocation'."
+    },
+    {
+      "id": "R6",
+      "on": "proposal.submit",
+      "error": "terms_invalid",
+      "summary": "An amendment of a contract formed from the pool never makes the sponsor owe more than the role's share."
+    },
+    {
+      "id": "R7",
+      "on": "proposal.accept",
+      "error": "proposal_stale",
+      "summary": "A claim made under an earlier revision of the pool cannot be accepted."
+    },
+    {
+      "id": "R8",
+      "on": "proposal.accept",
+      "error": "conflict_of_interest",
+      "summary": "A party that holds a standing contract for one role of the pool is not awarded another role of it."
+    },
+    {
+      "id": "R9",
+      "on": "proposal.accept",
+      "error": "invalid_state",
+      "summary": "A role is awarded at most `awards` times, counting the contracts that stand. The outcome is recorded as check 'award'."
+    },
+    {
+      "id": "R10",
+      "on": "read",
+      "error": "forbidden",
+      "summary": "mechanism.result tells the owner and every claimant the shares with their amounts, how often each was awarded, and what the pool still holds."
+    }
+  ]
+}

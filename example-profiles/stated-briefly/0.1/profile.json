@@ -1,0 +1,21 @@
+{
+  "id": "https://openmarketplaceprotocol.org/example-profiles/stated-briefly/0.1",
+  "name": "stated-briefly",
+  "version": "0.1",
+  "title": "EXAMPLE of a profile that only restricts stated/0.1: one document, and a statement with a note. Invented to show and to test the mechanism; it states nothing about any real law.",
+  "kind": "jurisdiction",
+  "status": "example",
+  "restricts": "https://openmarketplaceprotocol.org/example-profiles/stated/0.1",
+  "parts": [
+    "terms",
+    "delivery"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "on": "delivery.submit",
+      "error": "terms_invalid",
+      "summary": "The note of the statement is no longer than 100 characters"
+    }
+  ]
+}

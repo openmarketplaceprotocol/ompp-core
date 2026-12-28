@@ -1,0 +1,93 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/profiles/goods/0.1",
+  "note": "Conformance cases for goods/0.1. Synthetic catalogue entry; the only rail is simulated and moves no money.",
+  "requires": { "profiles": ["https://openmarketplaceprotocol.org/profiles/goods/0.1"] },
+  "actors": { "maker": {}, "buyer": {} },
+  "define": {
+    "P": "https://openmarketplaceprotocol.org/profiles/goods/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "listing": {
+      "revision": 1, "side": "offer", "category": "goods.steel.sections", "title": "Steel beam HEB 200 (synthetic)",
+      "units_total": 40, "unit": "piece", "valid_until": "${in:30d}",
+      "price": { "currency": "EUR", "amount_minor": 38500, "kind": "fixed", "per": "unit" },
+      "profiles": { "${P}": {
+        "condition": "new", "manufacturer": "Synthetic Steelworks", "lead_time_days": 6,
+        "specs": [{ "name": "Section", "value": "HEB 200" }, { "name": "Length", "value": "3200", "unit": "mm" }],
+        "declared_standards": ["EN 10025-2 (declared by the seller)"]
+      } }
+    },
+    "order": {
+      "listing_id": "${beam}", "listing_hash": "${beam_hash}", "seq": 1, "supersedes": null, "valid_until": "${in:3d}",
+      "terms": {
+        "provider": "${did:maker}", "customer": "${did:buyer}", "title": "2 beams", "units": 2, "currency": "EUR", "rail": "${rail}",
+        "obligations": [
+          { "id": "beams", "kind": "deliver", "debtor": "provider", "what": "2 steel beams HEB 200, 3200 mm, shipped to the buyer", "due": { "by": "${in:10d}" } },
+          { "id": "payment", "kind": "pay", "debtor": "customer", "amount_minor": 77000, "after": ["beams"] }
+        ],
+        "cancellation": { "by": "either" },
+        "profiles": { "${P}": { "shipping_included": true, "lead_time_days": 6, "return_days": 14 } }
+      }
+    },
+    "publish": [
+      { "as": "maker", "send": "listing.publish", "body": "${listing}", "save": { "beam": "listing_id", "beam_hash": "listing_hash" } }
+    ]
+  },
+  "setup": [
+    { "as": "maker", "send": "participant.register", "body": {} },
+    { "as": "buyer", "send": "participant.register", "body": {} }
+  ],
+  "cases": [
+    {
+      "id": "catalogue-entry-and-order",
+      "title": "A catalogue entry with specifications is recorded and can be ordered; the units are counted by core",
+      "steps": [
+        { "run": "publish" },
+        { "as": "buyer", "send": "proposal.submit", "body": "${order}", "save": { "thread": "thread_id", "offer": "proposal_hash", "terms_hash": "terms_hash" } },
+        { "as": "maker", "send": "proposal.accept", "body": { "thread_id": "${thread}", "proposal_hash": "${offer}", "terms_hash": "${terms_hash}" }, "save": { "contract": "contract_id" } },
+        { "as": "buyer", "query": "contract.get", "params": { "contract_id": "${contract}" }, "check": [
+          [["terms", "profiles", "${P}"], { "shipping_included": true, "lead_time_days": 6, "return_days": 14 }],
+          [["obligations", { "id": "beams" }, "state"], "open"],
+          [["obligations", { "id": "payment" }, "state"], "pending"]
+        ] },
+        { "as": "maker", "query": "listings.mine", "check": [[["items", 0, "units_available"], 38]] }
+      ]
+    },
+    {
+      "id": "lead-time-is-a-whole-number",
+      "title": "Lead time given as text is refused",
+      "steps": [
+        { "as": "maker", "send": "listing.publish", "body": { "$use": "listing", "$set": [[["profiles", "${P}", "lead_time_days"], "6"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "unknown-condition",
+      "title": "A condition outside new, used, refurbished is refused",
+      "steps": [
+        { "as": "maker", "send": "listing.publish", "body": { "$use": "listing", "$set": [[["profiles", "${P}", "condition"], "mint"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "specification-needs-a-value",
+      "title": "A specification without a value is refused",
+      "steps": [
+        { "as": "maker", "send": "listing.publish", "body": { "$use": "listing", "$set": [[["profiles", "${P}", "specs"], [{ "name": "Section" }]]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "unknown-member",
+      "title": "A member the vocabulary does not define is refused",
+      "steps": [
+        { "as": "maker", "send": "listing.publish", "body": { "$use": "listing", "$set": [[["profiles", "${P}", "colour"], "red"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "return-period-is-a-whole-number-of-days",
+      "title": "In the terms of an order, a return period given as text is refused",
+      "steps": [
+        { "run": "publish" },
+        { "as": "buyer", "send": "proposal.submit", "body": { "$use": "order", "$set": [[["terms", "profiles", "${P}", "return_days"], "14"]] }, "expect": "schema_invalid" }
+      ]
+    }
+  ]
+}

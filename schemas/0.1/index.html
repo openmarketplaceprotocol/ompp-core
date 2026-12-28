@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schemas 0.1 – Open Marketplace Protocol</title>
+<meta name="description" content="The JSON Schemas of the Open Marketplace Protocol 0.1, served unchanged under their identifiers.">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../index.html"><img src="../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../spec/0.1/">Specification</a></li><li><a href="./" aria-current="page">Schemas</a></li><li><a href="../../profiles/">Profiles</a></li><li><a href="../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame wide">
+<main id="main">
+<h1>Schemas of version 0.1</h1>
+<p class="identifier">Identifiers: <code>https://openmarketplaceprotocol.org/schemas/0.1/&lt;file&gt;</code></p>
+<p>The JSON Schemas of the specification, each served under the address that is its <code>$id</code>, byte for byte as it is in the repository. They are normative for the shape of data (<a href="../../spec/0.1/#12-schemas">specification, section 12</a>). A profile brings a schema of its own, which is next to the profile.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it describes</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="bodies.schema.json">bodies.schema.json</a></td><td>OMPP 0.1 message bodies, one definition per message type</td><td class="num">18,178</td><td><code class="hash">caa69eaf2265afa81173865316eef2b8ed01f1c10eec53e543f973becaf1d269</code></td></tr><tr><td><a href="common.schema.json">common.schema.json</a></td><td>OMPP 0.1 common definitions</td><td class="num">7,026</td><td><code class="hash">0de0c0f1ddbe58872087683d4cec48bee36452fb7f8a48c5c34374148eac3add</code></td></tr><tr><td><a href="envelope.schema.json">envelope.schema.json</a></td><td>OMPP 0.1 message envelope</td><td class="num">1,501</td><td><code class="hash">ec0978ad0cc7e5f7621e682ebfecb90ea6aa705b682568a0cb7cd5d51626a15b</code></td></tr><tr><td><a href="listing-status.schema.json">listing-status.schema.json</a></td><td>OMPP 0.1 listing status record: a host node&#x27;s signed statement about one listing</td><td class="num">2,105</td><td><code class="hash">77215e7583ae7b0afae4c4ac24e2c300045dc580787e9023a46eab774dce07c3</code></td></tr><tr><td><a href="mandate.schema.json">mandate.schema.json</a></td><td>OMPP 0.1 mandate: a principal authorises an agent key</td><td class="num">3,143</td><td><code class="hash">45e2b04ffe9a55656471f73b09e1a13bf31d799c26ba584aaa2e24d5d095b954</code></td></tr><tr><td><a href="mechanism-result.schema.json">mechanism-result.schema.json</a></td><td>OMPP 0.1 mechanism result: what the host states a mechanism profile of a listing has come to, signed by the host (spec §10.7). Its other members are those the profile defines.</td><td class="num">1,366</td><td><code class="hash">9b8dbe882297e35598e72a3f3b7a38f7d8ea95556016edbae35998b325fc7083</code></td></tr><tr><td><a href="node.schema.json">node.schema.json</a></td><td>OMPP 0.1 node descriptor, served at /.well-known/ompp</td><td class="num">5,675</td><td><code class="hash">27dc344d59695e2f2de9d0d970e5b60e1515d75679f7f33df4ea39e71787d0e2</code></td></tr><tr><td><a href="profile-manifest.schema.json">profile-manifest.schema.json</a></td><td>OMPP 0.1 profile manifest: what a profile is, what it constrains and which rules a host must enforce to offer it</td><td class="num">1,795</td><td><code class="hash">9b6563351f93cbb079928090ec745174a9f5c36e3b9c24ee0fabb7a5be153f53</code></td></tr><tr><td><a href="provider-receipt.schema.json">provider-receipt.schema.json</a></td><td>OMPP 0.1 provider receipt: what the provider behind a rail reports about one instruction, signed with the provider&#x27;s key (spec §9.6)</td><td class="num">3,607</td><td><code class="hash">cd8ef120fda483aa1a80145141bb197941a5ec86792f87016db684b909ec6633</code></td></tr><tr><td><a href="receipt.schema.json">receipt.schema.json</a></td><td>OMPP 0.1 receipt: a node&#x27;s signed answer to one message</td><td class="num">1,864</td><td><code class="hash">18c862234ad9ec231965e6317d44153ff91df7e20a4a16754470f381afe44356</code></td></tr><tr><td><a href="settlement.schema.json">settlement.schema.json</a></td><td>OMPP 0.1 settlement record for one pay obligation, signed by the node that ran the rail adapter</td><td class="num">2,297</td><td><code class="hash">9ba66460b37f0e3db247f963097dee6e7cd17c1800cc318d1937a38c59ce2d63</code></td></tr><tr><td><a href="terms.schema.json">terms.schema.json</a></td><td>OMPP 0.1 terms: the complete, self-contained content of a proposal and of the contract revision formed from it</td><td class="num">8,129</td><td><code class="hash">61095b2cb49e57d0cba1d6ba4e00bc2789091a0748f43780171adb47855d9edf</code></td></tr></tbody></table></div>
+<p>All checksums of this site are in <a href="../../SHA256SUMS">SHA256SUMS</a>. The same files are in the <a href="https://github.com/openmarketplaceprotocol/ompp-core/tree/47d9159a265c260e6c2097b722c8f2be4e5678c8/spec/schemas">repository</a>.</p>
+</main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

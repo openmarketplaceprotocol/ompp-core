@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Example profile restricted-review/0.1 – Open Marketplace Protocol</title>
+<meta name="description" content="EXAMPLE of a jurisdiction-style profile that only restricts professional-review/0.1. Invented for tests; it states nothing about any real law.">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="icon" href="../../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../../index.html"><img src="../../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../../spec/0.1/">Specification</a></li><li><a href="../../../schemas/0.1/">Schemas</a></li><li><a href="../../../profiles/">Profiles</a></li><li><a href="../../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1 id="example-profile-restricted-review01">EXAMPLE profile restricted-review/0.1</h1>
+<p><strong>Identifier:</strong> <code>https://openmarketplaceprotocol.org/example-profiles/restricted-review/0.1</code> · <strong>Kind:</strong> jurisdiction ·
+<strong>Restricts:</strong> <code>https://openmarketplaceprotocol.org/profiles/professional-review/0.1</code> · <strong>Rules:</strong> none · <strong>Status:</strong> example</p>
+<p><strong>This profile is invented.</strong> It exists to exercise restricting profiles (specification
+§10.4) and states nothing about the law of any country or region. Do not use it for anything
+but tests.</p>
+<p>It carries no data: in a message it appears as <code>&quot;&lt;identifier&gt;&quot;: {}</code> next to the base profile.
+Its schema is applied to the base profile's data and demands more than the base does:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Additional constraint on the base data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>terms</td>
+<td><code>excluded</code> is present; <code>review_scope</code> has at least two entries; <code>credential_claim</code> has <code>jurisdiction</code> equal to <code>XX-EXAMPLE</code>, a <code>register</code> and a <code>registration_id</code></td>
+</tr>
+<tr>
+<td>delivery</td>
+<td><code>attestation.result</code> is <code>no-objections</code> or <code>objections</code>; <code>not-reviewable</code> is not available</td>
+</tr>
+</tbody>
+</table></div>
+<p>It declares no rule of its own and changes none of the base profile: rules R1–R7 of
+<code>professional-review/0.1</code> apply as they do without it. In particular the terms still name the
+statement obligation, and only the delivery for that obligation carries the attestation that
+the delivery constraint above narrows. The constraints see the base profile's data only: a
+restricting profile cannot look at, require or forbid obligations.</p>
+<p>Everything valid under this profile is valid under the base profile. A node that offers only
+the base profile still reads such terms completely, unless they name this profile in
+<code>critical</code>: then it refuses them, as it refuses any critical profile it does not offer.</p>
+<p>A <code>credential_claim</code> with a register and a registration id is still the provider's own
+assertion, labelled <code>self-asserted</code>. Demanding the members verifies none of them.</p>
+<h2 id="files">Files</h2>
+<p class="aside">An example, invented to show and to test the mechanism. It describes nothing anybody trades.</p><p>Served here unchanged, from <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/tree/7484cfdee50aa71e274cf5fd3e7c58452afb524a/examples/restricted-review/0.1">the repository</a>.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it is</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="profile.json">profile.json</a></td><td>Manifest: identifier, kind, parts, declared rules</td><td class="num">494</td><td><code class="hash">9f8a466ac99b6910ce6efa354fc7b4a52d5fee2da8b2b1d3a880c6a46ba201ef</code></td></tr><tr><td><a href="schema.json">schema.json</a></td><td>JSON Schema of the profile's data</td><td class="num">1,153</td><td><code class="hash">28821ff1f66014da6558771cc7783e03eb38c7123800d8237ab77c3cf2875f25</code></td></tr><tr><td><a href="cases.json">cases.json</a></td><td>Conformance cases (10)</td><td class="num">7,672</td><td><code class="hash">f88377c86034b2ba6ec4dbb95edb68c48f191f519eddf856d0e6c9bea37273a3</code></td></tr><tr><td><a href="README.md">README.md</a></td><td>The text below, as its authors wrote it (Markdown)</td><td class="num">1,876</td><td><code class="hash">2504187c7da73042fb8d214bee08c425b6ab1a79e16a54b494308669c8d2df5d</code></td></tr></tbody></table></div></main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

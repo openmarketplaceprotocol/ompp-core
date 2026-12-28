@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Example profile stated-briefly/0.1 – Open Marketplace Protocol</title>
+<meta name="description" content="EXAMPLE of a profile that only restricts stated/0.1: one document, and a statement with a note. Invented to show and to test the mechanism; it states nothing about any real law.">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="icon" href="../../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../../index.html"><img src="../../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../../spec/0.1/">Specification</a></li><li><a href="../../../schemas/0.1/">Schemas</a></li><li><a href="../../../profiles/">Profiles</a></li><li><a href="../../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1 id="example-profile-stated-briefly01">Example profile stated-briefly/0.1</h1>
+<p><strong>Identifier:</strong> <code>https://openmarketplaceprotocol.org/example-profiles/stated-briefly/0.1</code> · <strong>Kind:</strong> jurisdiction · <strong>Rules:</strong> R1–R1 · <strong>Status:</strong> example</p>
+<p>An <strong>example</strong> of a restricting profile (specification §10.4), invented to show and to test
+the mechanism. Its kind is <code>jurisdiction</code> because that kind is always restricting; it states
+nothing about any real law, country or region. A node offers it only if it is told to, is
+handed the code of its rule (<code>../../rules.js</code>), and offers its base.</p>
+<p>It restricts <code>https://openmarketplaceprotocol.org/example-profiles/stated/0.1</code>, carries no data of its own, and stands in a message with the
+empty object <code>{}</code> as its value, beside its base.</p>
+<h2 id="what-it-narrows">What it narrows</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>In the data of the base profile</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>terms</td>
+<td><code>documents</code> has at most one entry</td>
+</tr>
+<tr>
+<td>delivery</td>
+<td><code>statement.note</code> is required</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="rules">Rules</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What it asks</th>
+<th>Refuses with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R1 a short note</strong></td>
+<td>On <code>delivery.submit</code>, the note of the statement has at most 100 characters. The rule reads the delivery data of the base profile, as every rule of a restricting profile does</td>
+<td><code>terms_invalid</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="files">Files</h2>
+<p class="aside">An example, invented to show and to test the mechanism. It describes nothing anybody trades.</p><p>Served here unchanged, from <a href="https://github.com/openmarketplaceprotocol/ompp-core/tree/47d9159a265c260e6c2097b722c8f2be4e5678c8/spec/example-profiles/stated-briefly/0.1">the repository</a>.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it is</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="profile.json">profile.json</a></td><td>Manifest: identifier, kind, parts, declared rules</td><td class="num">692</td><td><code class="hash">750ef5e178af1f43eb3aeec5a5cdf044509006c102d0037483db1536ddb0c46c</code></td></tr><tr><td><a href="schema.json">schema.json</a></td><td>JSON Schema of the profile's data</td><td class="num">668</td><td><code class="hash">ff9106b6debeb4178eae6a81f2dbac5df8e5ba83f4adad6a319f26c524a01487</code></td></tr><tr><td><a href="cases.json">cases.json</a></td><td>Conformance cases (3)</td><td class="num">9,530</td><td><code class="hash">28c0703da70d0a188e78c8cf8758d1bb6028f666a4b1dc92574036e948f83e20</code></td></tr><tr><td><a href="README.md">README.md</a></td><td>The text below, as its authors wrote it (Markdown)</td><td class="num">1,182</td><td><code class="hash">d952ca5361fb3a2f0c2275870f8bf2ade410fb967f80b08922f7c775027e673c</code></td></tr></tbody></table></div></main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

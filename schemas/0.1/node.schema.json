@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/node.schema.json",
+  "title": "OMPP 0.1 node descriptor, served at /.well-known/ompp",
+  "type": "object",
+  "required": [
+    "ompp",
+    "object",
+    "node",
+    "name",
+    "url",
+    "versions",
+    "endpoints",
+    "profiles",
+    "rails",
+    "policies",
+    "issued_at",
+    "sig"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ompp": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/version"
+    },
+    "object": {
+      "const": "node"
+    },
+    "node": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://[\\x21-\\x7e]{1,300}$"
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "endpoints": {
+      "type": "object",
+      "required": [
+        "messages",
+        "query",
+        "listings",
+        "feed"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "properties": {
+        "messages": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "listings": {
+          "type": "string"
+        },
+        "feed": {
+          "type": "string"
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "policies": {
+      "type": "object",
+      "required": [
+        "registration",
+        "relay",
+        "max_ttl_seconds",
+        "max_blob_bytes"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "registration": {
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "relay": {
+          "enum": [
+            "registered",
+            "off"
+          ]
+        },
+        "max_ttl_seconds": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        },
+        "max_blob_bytes": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        },
+        "max_notices_per_contract": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        },
+        "max_proposal_validity_seconds": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        },
+        "max_proposals_per_chain": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        },
+        "max_unanswered_inquiries": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        }
+      }
+    },
+    "software": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "issued_at": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+    },
+    "sig": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/sig"
+    },
+    "rail_capabilities": {
+      "title": "What a rail of this node can do (spec §9.6). A rail without an entry pays out only what the contract is denominated in.",
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "rail",
+          "simulated",
+          "operator_country",
+          "provider",
+          "denominations",
+          "corridors"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rail": {
+            "type": "string"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "operator_country": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/country"
+          },
+          "provider": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+          },
+          "denominations": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "corridors": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 300,
+            "items": {
+              "type": "object",
+              "required": [
+                "country",
+                "assets"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "country": {
+                  "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/country"
+                },
+                "assets": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/asset"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

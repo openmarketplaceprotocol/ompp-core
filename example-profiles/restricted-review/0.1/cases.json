@@ -1,0 +1,126 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/example-profiles/restricted-review/0.1",
+  "note": "Conformance cases for the EXAMPLE restricting profile. They show the mechanism: a restricting profile carries no data and only narrows what its base accepts. They state nothing about any real law. Synthetic parties and documents.",
+  "requires": { "profiles": [
+    "https://openmarketplaceprotocol.org/profiles/professional-review/0.1",
+    "https://openmarketplaceprotocol.org/example-profiles/restricted-review/0.1"
+  ] },
+  "actors": { "owner": {}, "reviewer": {} },
+  "define": {
+    "P": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1",
+    "X": "https://openmarketplaceprotocol.org/example-profiles/restricted-review/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "doc_a": "SYNTHETIC concept, revision A",
+    "terms": {
+      "provider": "${did:reviewer}", "customer": "${did:owner}", "title": "Review under the example restriction", "units": 1, "currency": "EUR", "rail": "${rail}",
+      "obligations": [
+        { "id": "statement", "kind": "deliver", "debtor": "provider", "what": "Signed review statement on the concept, revision A", "due": { "by": "${in:20d}" } },
+        { "id": "fee", "kind": "pay", "debtor": "customer", "amount_minor": 80000, "after": ["statement"] }
+      ],
+      "cancellation": { "by": "either" },
+      "profiles": {
+        "${P}": {
+          "subject": { "title": "Concept", "revision": "A", "documents": [{ "hash": "${sha256:doc_a}", "title": "Concept rev A" }] },
+          "statement_obligation": "statement",
+          "review_scope": ["Plausibility", "Dimensioning"],
+          "excluded": ["Execution on site"],
+          "responsibility": "Covers exactly the listed document hash.",
+          "credential_claim": { "title": "Engineer (synthetic persona)", "jurisdiction": "XX-EXAMPLE", "register": "SYNTHETIC register", "registration_id": "SYN-00000", "verification": "self-asserted" }
+        },
+        "${X}": {}
+      },
+      "critical": ["${P}", "${X}"]
+    },
+    "proposal": { "listing_id": "${listing}", "listing_hash": "${listing_hash}", "seq": 1, "supersedes": null, "terms": "${terms}", "valid_until": "${in:3d}" },
+    "statement": {
+      "contract_id": "${contract}", "obligation": "statement",
+      "evidence": [{ "kind": "attestation", "title": "Review statement" }],
+      "profiles": { "${P}": { "attestation": { "subject_documents": ["${sha256:doc_a}"], "result": "objections", "statement": "SYNTHETIC statement. Not a real review." } } }
+    },
+    "form_contract": [
+      { "as": "reviewer", "send": "proposal.submit", "body": "${proposal}", "save": { "thread": "thread_id", "prop": "proposal_hash", "th": "terms_hash" } },
+      { "as": "owner", "send": "proposal.accept", "body": { "thread_id": "${thread}", "proposal_hash": "${prop}", "terms_hash": "${th}" }, "save": { "contract": "contract_id" } }
+    ]
+  },
+  "setup": [
+    { "as": "owner", "send": "participant.register", "body": {} },
+    { "as": "reviewer", "send": "participant.register", "body": {} },
+    { "as": "owner", "send": "listing.publish", "body": { "revision": 1, "side": "request", "category": "service.professional-review", "title": "Review wanted", "units_total": 1, "valid_until": "${in:30d}", "profiles": { "${P}": { "review_kind": "plausibility review" } } }, "save": { "listing": "listing_id", "listing_hash": "listing_hash" } }
+  ],
+  "cases": [
+    {
+      "id": "conforming-terms", "rule": "§10.4",
+      "title": "Terms that satisfy base and restriction are recorded",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": "${proposal}" }
+      ]
+    },
+    {
+      "id": "base-alone-accepts-what-the-restriction-refuses", "rule": "§10.4",
+      "title": "Without the restricting profile the same shorter terms are valid: a restriction only narrows",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "profiles", "${P}", "review_scope"], ["Plausibility"]], [["terms", "critical"], ["${P}"]]], "$unset": [["terms", "profiles", "${X}"]] } }
+      ]
+    },
+    {
+      "id": "restriction-requires-two-scope-items", "rule": "§10.4",
+      "title": "With the restricting profile the shorter terms are refused",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "profiles", "${P}", "review_scope"], ["Plausibility"]]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "restriction-requires-the-exclusions", "rule": "§10.4",
+      "title": "Terms that do not say what is excluded from the review are refused; the base alone does not ask for it",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$unset": [["terms", "profiles", "${P}", "excluded"]] }, "expect": "schema_invalid" },
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "critical"], ["${P}"]]], "$unset": [["terms", "profiles", "${P}", "excluded"], ["terms", "profiles", "${X}"]] } }
+      ]
+    },
+    {
+      "id": "restriction-requires-a-registration-id", "rule": "§10.4",
+      "title": "A claim without registration id is refused",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$unset": [["terms", "profiles", "${P}", "credential_claim", "registration_id"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "restriction-fixes-the-jurisdiction", "rule": "§10.4",
+      "title": "A claim for another jurisdiction is refused",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "profiles", "${P}", "credential_claim", "jurisdiction"], "YY-OTHER"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "restricting-profile-carries-no-data", "rule": "§10.4",
+      "title": "A restricting profile that tries to add data is refused",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "profiles", "${X}"], { "extra_duty": "invented" }]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "restricting-profile-needs-its-base", "rule": "§10.4",
+      "title": "A restricting profile without the profile it restricts is refused",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "critical"], ["${X}"]]], "$unset": [["terms", "profiles", "${P}"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "restriction-applies-to-the-delivery", "rule": "§10.4",
+      "title": "The restriction also narrows the statement: one result of the base is not available",
+      "steps": [
+        { "run": "form_contract" },
+        { "as": "reviewer", "send": "delivery.submit", "body": { "$use": "statement", "$set": [[["profiles", "${P}", "attestation", "result"], "not-reviewable"]] }, "expect": "schema_invalid" },
+        { "as": "reviewer", "send": "delivery.submit", "body": "${statement}" }
+      ]
+    },
+    {
+      "id": "rules-of-the-base-still-apply", "rule": "§10.4",
+      "title": "Under the restricting profile the base profile's rules hold as before: the statement obligation must be a delivery owed by the provider",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "proposal", "$set": [[["terms", "profiles", "${P}", "statement_obligation"], "fee"]] }, "expect": "terms_invalid" }
+      ]
+    }
+  ]
+}

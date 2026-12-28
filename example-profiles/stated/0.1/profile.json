@@ -1,0 +1,32 @@
+{
+  "id": "https://openmarketplaceprotocol.org/example-profiles/stated/0.1",
+  "name": "stated",
+  "version": "0.1",
+  "title": "EXAMPLE of a profile with rules: one delivery of a contract carries a statement about named documents. Invented to show and to test the mechanism.",
+  "kind": "domain",
+  "status": "example",
+  "parts": [
+    "terms",
+    "delivery"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "on": "proposal.submit",
+      "error": "terms_invalid",
+      "summary": "In a new contract, statement_obligation names a deliver obligation owed by the provider"
+    },
+    {
+      "id": "R2",
+      "on": "delivery.submit",
+      "error": "schema_invalid",
+      "summary": "The delivery for the statement obligation carries the statement, and no other delivery does"
+    },
+    {
+      "id": "R3",
+      "on": "delivery.submit",
+      "error": "subject_mismatch",
+      "summary": "The statement names exactly the documents the terms name"
+    }
+  ]
+}

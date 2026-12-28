@@ -1,0 +1,47 @@
+{
+ "note": "A signed object every implementation can check: what a host states after a sealed-bid auction closed (OMPP specification §10.7, profile sealed-bid/0.1). The key is published test material and signs nothing else. Moved here unchanged from the vectors of the core.",
+ "signed": [
+  {
+   "name": "mechanism result of a sealed-bid auction, signed by the node",
+   "seed_hex": "4fdbd8d5abb844b3039a0985c3147dd1a430f67dd28c95a6e748c74d72614483",
+   "signer": "did:key:z6MkwDXHp7xCQB3U1mL4cagTXPaty1DczSvq4AUVYVW3ReCf",
+   "object": {
+    "ompp": "0.1",
+    "object": "mechanism-result",
+    "node": "did:key:z6MkwDXHp7xCQB3U1mL4cagTXPaty1DczSvq4AUVYVW3ReCf",
+    "profile": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1",
+    "listing_id": "lst_4ae0da72e8984b4cff5360b4",
+    "listing_hash": "sha256:4ae0da72e8984b4cff5360b47ebbf015a283df57256ad050a390dbf9a91aefdf",
+    "closes_at": "2027-01-15T12:00:00.000Z",
+    "award_by": "2027-01-16T12:00:00.000Z",
+    "criterion": "lowest",
+    "tie": "first-recorded",
+    "bids": [
+     {
+      "proposal_hash": "sha256:4220abcf292ddcb7ecdec42518a32e040d468d67055b365e2cbe924106f838c5",
+      "amount_minor": 120000,
+      "recorded_seq": 3,
+      "recorded_at": "2027-01-15T10:00:00.000Z"
+     },
+     {
+      "proposal_hash": "sha256:513a81ef42e229dd09cc7ad901596e9cd7b2a0ba1bf6a36dbe03cba07819fac7",
+      "amount_minor": 135000,
+      "recorded_seq": 2,
+      "recorded_at": "2027-01-15T09:30:00.000Z"
+     }
+    ],
+    "winner": "sha256:4220abcf292ddcb7ecdec42518a32e040d468d67055b365e2cbe924106f838c5",
+    "awarded": true,
+    "as_of": "2027-01-15T12:30:00.000Z",
+    "sig": {
+     "alg": "ed25519",
+     "value": "QvH7sX1hmdlTBZ2_qB7PByDJYN9cQbGIjvk86Htghm3Wn8caCvEwZqFrTZQQYi9x95oPbSL7x9ZjkuFSoEgGBg"
+    }
+   },
+   "signing_input": "{\"as_of\":\"2027-01-15T12:30:00.000Z\",\"award_by\":\"2027-01-16T12:00:00.000Z\",\"awarded\":true,\"bids\":[{\"amount_minor\":120000,\"proposal_hash\":\"sha256:4220abcf292ddcb7ecdec42518a32e040d468d67055b365e2cbe924106f838c5\",\"recorded_at\":\"2027-01-15T10:00:00.000Z\",\"recorded_seq\":3},{\"amount_minor\":135000,\"proposal_hash\":\"sha256:513a81ef42e229dd09cc7ad901596e9cd7b2a0ba1bf6a36dbe03cba07819fac7\",\"recorded_at\":\"2027-01-15T09:30:00.000Z\",\"recorded_seq\":2}],\"closes_at\":\"2027-01-15T12:00:00.000Z\",\"criterion\":\"lowest\",\"listing_hash\":\"sha256:4ae0da72e8984b4cff5360b47ebbf015a283df57256ad050a390dbf9a91aefdf\",\"listing_id\":\"lst_4ae0da72e8984b4cff5360b4\",\"node\":\"did:key:z6MkwDXHp7xCQB3U1mL4cagTXPaty1DczSvq4AUVYVW3ReCf\",\"object\":\"mechanism-result\",\"ompp\":\"0.1\",\"profile\":\"https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1\",\"tie\":\"first-recorded\",\"winner\":\"sha256:4220abcf292ddcb7ecdec42518a32e040d468d67055b365e2cbe924106f838c5\"}",
+   "content_hash": "sha256:dc63ef805377ab3e09b32c167a14072939ee83fa0da96f03dda1bd616f9998c8",
+   "tamper_member": "winner",
+   "tamper_value": "sha256:513a81ef42e229dd09cc7ad901596e9cd7b2a0ba1bf6a36dbe03cba07819fac7"
+  }
+ ]
+}

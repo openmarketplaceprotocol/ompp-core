@@ -1,0 +1,246 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1",
+  "note": "Conformance cases for professional-review/0.1. Synthetic parties and documents; the statements in them are no real reviews, and the only rail is simulated. Run with any runner against any node that offers the profile.",
+  "requires": { "profiles": ["https://openmarketplaceprotocol.org/profiles/professional-review/0.1"] },
+  "actors": {
+    "owner": {},
+    "planner": {},
+    "reviewer": {},
+    "outsider": {},
+    "reviewer_agent": { "agent_of": "reviewer", "scopes": ["read", "proposal:write", "delivery:submit"] }
+  },
+  "define": {
+    "P": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "doc_a": "SYNTHETIC concept, revision A",
+    "doc_b": "SYNTHETIC calculation, revision A",
+    "other": "SYNTHETIC text that was never delivered",
+    "plan_terms": {
+      "provider": "${did:planner}", "customer": "${did:owner}", "title": "Concept", "units": 1, "currency": "EUR", "rail": "${rail}",
+      "obligations": [
+        { "id": "concept", "kind": "deliver", "debtor": "provider", "what": "Concept with calculation, revision A" },
+        { "id": "fee", "kind": "pay", "debtor": "customer", "amount_minor": 100000, "after": ["concept"] }
+      ],
+      "cancellation": { "by": "either" }
+    },
+    "review_listing": {
+      "revision": 1, "side": "request", "category": "service.professional-review", "title": "Independent review wanted",
+      "units_total": 1, "valid_until": "${in:30d}",
+      "profiles": { "${P}": { "review_kind": "plausibility review", "subject_revision": "A" } }
+    },
+    "review_terms": {
+      "provider": "${did:reviewer}", "customer": "${did:owner}", "title": "Independent review, revision A", "units": 1, "currency": "EUR", "rail": "${rail}",
+      "obligations": [
+        { "id": "report", "kind": "deliver", "debtor": "provider", "what": "Interim report: questions and first findings" },
+        { "id": "statement", "kind": "deliver", "debtor": "provider", "what": "Signed review statement on the concept, revision A", "due": { "by": "${in:20d}" } },
+        { "id": "fee", "kind": "pay", "debtor": "customer", "amount_minor": 80000, "after": ["statement"] }
+      ],
+      "cancellation": { "by": "either" },
+      "profiles": { "${P}": {
+        "subject": {
+          "title": "Concept", "revision": "A",
+          "documents": [{ "hash": "${sha256:doc_a}", "title": "Concept rev A" }, { "hash": "${sha256:doc_b}", "title": "Calculation rev A" }],
+          "source": { "host": "${node}", "contract_id": "${plan_contract}", "delivery_hash": "${plan_delivery}" }
+        },
+        "statement_obligation": "statement",
+        "review_scope": ["Plausibility of the concept"],
+        "responsibility": "Covers exactly the listed document hashes.",
+        "credential_claim": { "title": "Engineer (synthetic persona)", "verification": "self-asserted" }
+      } },
+      "critical": ["${P}"]
+    },
+    "review_proposal": { "listing_id": "${rev_listing}", "listing_hash": "${rev_listing_hash}", "seq": 1, "supersedes": null, "terms": "${review_terms}", "valid_until": "${in:3d}" },
+    "statement": {
+      "contract_id": "${rev_contract}", "obligation": "statement",
+      "evidence": [{ "kind": "attestation", "title": "Review statement, revision A" }],
+      "profiles": { "${P}": { "attestation": {
+        "subject_documents": ["${sha256:doc_a}", "${sha256:doc_b}"],
+        "result": "no-objections",
+        "statement": "SYNTHETIC statement. Not a real review."
+      } } }
+    },
+    "interim_report": { "contract_id": "${rev_contract}", "obligation": "report", "evidence": [{ "kind": "note", "title": "Interim report" }] },
+    "form_review_contract": [
+      { "as": "reviewer", "send": "proposal.submit", "body": "${review_proposal}", "save": { "rev_thread": "thread_id", "rev_proposal": "proposal_hash", "rev_terms_hash": "terms_hash" } },
+      { "as": "owner", "send": "proposal.accept", "body": { "thread_id": "${rev_thread}", "proposal_hash": "${rev_proposal}", "terms_hash": "${rev_terms_hash}" }, "save": { "rev_contract": "contract_id" } }
+    ]
+  },
+  "setup": [
+    { "as": "owner", "send": "participant.register", "body": {} },
+    { "as": "planner", "send": "participant.register", "body": {} },
+    { "as": "reviewer", "send": "participant.register", "body": {} },
+    { "as": "outsider", "send": "participant.register", "body": {} },
+    { "as": "owner", "send": "listing.publish", "body": { "revision": 1, "side": "request", "category": "service.planning", "title": "Concept wanted", "units_total": 1, "valid_until": "${in:30d}" }, "save": { "plan_listing": "listing_id", "plan_listing_hash": "listing_hash" } },
+    { "as": "planner", "send": "proposal.submit", "body": { "listing_id": "${plan_listing}", "listing_hash": "${plan_listing_hash}", "seq": 1, "supersedes": null, "terms": "${plan_terms}", "valid_until": "${in:3d}" }, "save": { "plan_thread": "thread_id", "plan_proposal": "proposal_hash", "plan_terms_hash": "terms_hash" } },
+    { "as": "owner", "send": "proposal.accept", "body": { "thread_id": "${plan_thread}", "proposal_hash": "${plan_proposal}", "terms_hash": "${plan_terms_hash}" }, "save": { "plan_contract": "contract_id" } },
+    { "as": "planner", "send": "blob.put", "body": { "hash": "${sha256:doc_a}", "size": "${size:doc_a}", "media_type": "text/plain", "title": "Concept rev A" }, "sidecar": { "content_b64": "${b64:doc_a}" } },
+    { "as": "planner", "send": "blob.put", "body": { "hash": "${sha256:doc_b}", "size": "${size:doc_b}", "media_type": "text/plain", "title": "Calculation rev A" }, "sidecar": { "content_b64": "${b64:doc_b}" } },
+    { "as": "planner", "send": "delivery.submit", "body": { "contract_id": "${plan_contract}", "obligation": "concept", "evidence": [
+      { "kind": "document", "title": "Concept rev A", "hash": "${sha256:doc_a}", "media_type": "text/plain", "size": "${size:doc_a}", "stored": true },
+      { "kind": "document", "title": "Calculation rev A", "hash": "${sha256:doc_b}", "media_type": "text/plain", "size": "${size:doc_b}", "stored": true }
+    ] }, "save": { "plan_delivery": "delivery_hash" } },
+    { "as": "owner", "send": "delivery.accept", "body": { "contract_id": "${plan_contract}", "delivery_hash": "${plan_delivery}" } },
+    { "as": "owner", "send": "listing.publish", "body": { "$use": "review_listing", "$set": [[["links"], [{ "rel": "follow-up-of", "target": { "kind": "contract", "host": "${node}", "id": "${plan_contract}" } }]]] }, "save": { "rev_listing": "listing_id", "rev_listing_hash": "listing_hash" } }
+  ],
+  "cases": [
+    {
+      "id": "R1-source-contract-of-someone-else", "rule": "R1",
+      "title": "A review whose customer is not a party to the source contract is refused",
+      "steps": [
+        { "as": "outsider", "send": "listing.publish", "body": "${review_listing}", "save": { "out_listing": "listing_id", "out_hash": "listing_hash" } },
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [[["listing_id"], "${out_listing}"], [["listing_hash"], "${out_hash}"], [["terms", "customer"], "${did:outsider}"]] }, "expect": "forbidden" }
+      ]
+    },
+    {
+      "id": "R2-document-was-not-delivered", "rule": "R2",
+      "title": "A subject document that is not in the source delivery is refused",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [[["terms", "profiles", "${P}", "subject", "documents"], [{ "hash": "${sha256:other}", "title": "Something else" }]]] }, "expect": "subject_mismatch" }
+      ]
+    },
+    {
+      "id": "R2-unknown-source-delivery", "rule": "R2",
+      "title": "A source delivery hash that the source contract does not have is refused",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [[["terms", "profiles", "${P}", "subject", "source", "delivery_hash"], "${sha256:other}"]] }, "expect": "subject_mismatch" }
+      ]
+    },
+    {
+      "id": "R3-author-as-reviewer", "rule": "R3",
+      "title": "The party that delivered the work under review is refused as its reviewer",
+      "steps": [
+        { "as": "planner", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [[["terms", "provider"], "${did:planner}"]] }, "expect": "conflict_of_interest" }
+      ]
+    },
+    {
+      "id": "R3-independent-reviewer", "rule": "R3",
+      "title": "An independent reviewer is recorded and the check says verified",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": "${review_proposal}", "save": { "rev_thread": "thread_id" } },
+        { "as": "owner", "query": "thread.get", "params": { "thread_id": "${rev_thread}" }, "check": [[["proposals", 0, "checks", 0, "check"], "independence"], [["proposals", 0, "checks", 0, "result"], "verified"]] }
+      ]
+    },
+    {
+      "id": "R3-source-on-another-host", "rule": "R3",
+      "title": "A source on another host cannot be checked and is recorded as unverified, never as verified",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [[["terms", "profiles", "${P}", "subject", "source", "host"], "${did:outsider}"]] }, "save": { "rev_thread": "thread_id" } },
+        { "as": "owner", "query": "thread.get", "params": { "thread_id": "${rev_thread}" }, "check": [[["proposals", 0, "checks", 0, "check"], "independence"], [["proposals", 0, "checks", 0, "result"], "unverified-remote"]] }
+      ]
+    },
+    {
+      "id": "R3-no-source-named", "rule": "R3",
+      "title": "Without a source nothing is claimed and nothing is verified",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$unset": [["terms", "profiles", "${P}", "subject", "source"]] }, "save": { "rev_thread": "thread_id" } },
+        { "as": "owner", "query": "thread.get", "params": { "thread_id": "${rev_thread}" }, "check": [[["proposals", 0, "checks", 0, "check"], "independence"], [["proposals", 0, "checks", 0, "result"], "not-claimed"]] }
+      ]
+    },
+    {
+      "id": "R4-agent-cannot-sign-the-statement", "rule": "R4",
+      "title": "A statement sent by an agent under mandate is refused; the same statement from the professional's own key is recorded, and its acceptance opens the fee",
+      "steps": [
+        { "run": "form_review_contract" },
+        { "as": "reviewer_agent", "send": "delivery.submit", "body": "${statement}", "expect": "principal_required" },
+        { "as": "reviewer", "send": "delivery.submit", "body": "${statement}", "save": { "rev_delivery": "delivery_hash" } },
+        { "as": "owner", "send": "delivery.accept", "body": { "contract_id": "${rev_contract}", "delivery_hash": "${rev_delivery}" } },
+        { "as": "owner", "query": "contract.get", "params": { "contract_id": "${rev_contract}" }, "check": [
+          [["obligations", { "id": "statement" }, "state"], "accepted"],
+          [["obligations", { "id": "statement" }, "deliveries", { "hash": "${rev_delivery}" }, "envelope", "from"], "${did:reviewer}"],
+          [["obligations", { "id": "fee" }, "state"], "open"],
+          [["revisions", 0, "checks", 0, "check"], "independence"],
+          [["revisions", 0, "checks", 0, "result"], "verified"]
+        ] }
+      ]
+    },
+    {
+      "id": "R5-statement-covers-only-part", "rule": "R5",
+      "title": "A statement about only some of the contracted documents is refused",
+      "steps": [
+        { "run": "form_review_contract" },
+        { "as": "reviewer", "send": "delivery.submit", "body": { "$use": "statement", "$set": [[["profiles", "${P}", "attestation", "subject_documents"], ["${sha256:doc_a}"]]] }, "expect": "subject_mismatch" }
+      ]
+    },
+    {
+      "id": "R5-statement-covers-a-foreign-document", "rule": "R5",
+      "title": "A statement that names a document outside the contract is refused",
+      "steps": [
+        { "run": "form_review_contract" },
+        { "as": "reviewer", "send": "delivery.submit", "body": { "$use": "statement", "$set": [[["profiles", "${P}", "attestation", "subject_documents"], ["${sha256:doc_a}", "${sha256:other}"]]] }, "expect": "subject_mismatch" }
+      ]
+    },
+    {
+      "id": "R5-order-does-not-matter", "rule": "R5",
+      "title": "The same set in another order is the contracted statement",
+      "steps": [
+        { "run": "form_review_contract" },
+        { "as": "reviewer", "send": "delivery.submit", "body": { "$use": "statement", "$set": [[["profiles", "${P}", "attestation", "subject_documents"], ["${sha256:doc_b}", "${sha256:doc_a}"]]] } }
+      ]
+    },
+    {
+      "id": "R6-statement-obligation-names-nothing", "rule": "R6",
+      "title": "Terms whose statement_obligation is the id of no obligation are refused",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [[["terms", "profiles", "${P}", "statement_obligation"], "nothing"]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "R6-statement-obligation-names-a-payment", "rule": "R6",
+      "title": "A payment cannot be the review statement, not even one the provider owes",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [
+          [["terms", "obligations", 0], { "id": "report", "kind": "pay", "debtor": "provider", "amount_minor": 1000, "what": "deposit returned" }],
+          [["terms", "profiles", "${P}", "statement_obligation"], "report"]
+        ] }, "expect": "terms_invalid" },
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [
+          [["terms", "obligations", 0], { "id": "report", "kind": "pay", "debtor": "provider", "amount_minor": 1000, "what": "deposit returned" }]
+        ] } }
+      ]
+    },
+    {
+      "id": "R6-statement-obligation-owed-by-the-customer", "rule": "R6",
+      "title": "The review statement is owed by the provider: a delivery owed by the customer cannot be it",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [[["terms", "obligations", 1, "debtor"], "customer"]] }, "expect": "terms_invalid" }
+      ]
+    },
+    {
+      "id": "R7-statement-delivery-without-attestation", "rule": "R7",
+      "title": "A delivery for the statement obligation that carries no attestation is refused",
+      "steps": [
+        { "run": "form_review_contract" },
+        { "as": "reviewer", "send": "delivery.submit", "body": { "$use": "statement", "$unset": [["profiles"]] }, "expect": "schema_invalid" },
+        { "as": "reviewer", "send": "delivery.submit", "body": "${statement}" }
+      ]
+    },
+    {
+      "id": "R7-attestation-on-another-delivery", "rule": "R7",
+      "title": "A delivery for any other obligation carries no attestation; without one it is an ordinary delivery, which an agent may send",
+      "steps": [
+        { "run": "form_review_contract" },
+        { "as": "reviewer", "send": "delivery.submit", "body": { "$use": "statement", "$set": [[["obligation"], "report"]] }, "expect": "schema_invalid" },
+        { "as": "reviewer_agent", "send": "delivery.submit", "body": "${interim_report}" },
+        { "as": "owner", "query": "contract.get", "params": { "contract_id": "${rev_contract}" }, "check": [
+          [["obligations", { "id": "report" }, "state"], "delivered"],
+          [["obligations", { "id": "statement" }, "state"], "open"]
+        ] }
+      ]
+    },
+    {
+      "id": "claim-cannot-be-called-verified",
+      "title": "A credential claim can only be labelled self-asserted",
+      "steps": [
+        { "as": "reviewer", "send": "proposal.submit", "body": { "$use": "review_proposal", "$set": [[["terms", "profiles", "${P}", "credential_claim", "verification"], "verified-by-register"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "unknown-result",
+      "title": "A result outside the defined three is refused",
+      "steps": [
+        { "run": "form_review_contract" },
+        { "as": "reviewer", "send": "delivery.submit", "body": { "$use": "statement", "$set": [[["profiles", "${P}", "attestation", "result"], "approved-and-stamped"]] }, "expect": "schema_invalid" }
+      ]
+    }
+  ]
+}

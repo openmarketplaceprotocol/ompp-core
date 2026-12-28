@@ -1,0 +1,369 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/example-profiles/stated-briefly/0.1",
+  "note": "Conformance cases for the EXAMPLE restricting profile. They show the mechanism: a restricting profile carries no data and only narrows what its base accepts. They state nothing about any real law. Made-up parties and documents.",
+  "requires": {
+    "profiles": [
+      "https://openmarketplaceprotocol.org/example-profiles/stated/0.1",
+      "https://openmarketplaceprotocol.org/example-profiles/stated-briefly/0.1"
+    ]
+  },
+  "actors": {
+    "asker": {},
+    "writer": {}
+  },
+  "define": {
+    "P": "https://openmarketplaceprotocol.org/example-profiles/stated/0.1",
+    "X": "https://openmarketplaceprotocol.org/example-profiles/stated-briefly/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "doc": "SYNTHETIC document, made up for this example",
+    "other": "SYNTHETIC document, another one",
+    "long": "0123456789x0123456789x0123456789x0123456789x0123456789x0123456789x0123456789x0123456789x0123456789x0123456789x",
+    "terms": {
+      "provider": "${did:writer}",
+      "customer": "${did:asker}",
+      "title": "A statement about one made-up document",
+      "units": 1,
+      "currency": "EUR",
+      "rail": "${rail}",
+      "obligations": [
+        {
+          "id": "handover",
+          "kind": "deliver",
+          "debtor": "provider",
+          "what": "Hand the made-up document back",
+          "due": {
+            "by": "${in:10d}"
+          }
+        },
+        {
+          "id": "statement",
+          "kind": "deliver",
+          "debtor": "provider",
+          "what": "The statement about the document",
+          "due": {
+            "by": "${in:10d}"
+          }
+        },
+        {
+          "id": "fee",
+          "kind": "pay",
+          "debtor": "customer",
+          "amount_minor": 5000,
+          "after": [
+            "statement"
+          ]
+        }
+      ],
+      "cancellation": {
+        "by": "either"
+      },
+      "profiles": {
+        "${P}": {
+          "statement_obligation": "statement",
+          "documents": [
+            {
+              "title": "A made-up document",
+              "hash": "${sha256:doc}"
+            }
+          ]
+        },
+        "${X}": {}
+      },
+      "critical": [
+        "${P}",
+        "${X}"
+      ]
+    },
+    "proposal": {
+      "listing_id": "${listing}",
+      "listing_hash": "${listing_hash}",
+      "seq": 1,
+      "supersedes": null,
+      "valid_until": "${in:3d}",
+      "terms": "${terms}"
+    },
+    "contract": [
+      {
+        "as": "writer",
+        "send": "proposal.submit",
+        "body": "${proposal}",
+        "save": {
+          "thread": "thread_id",
+          "offer": "proposal_hash",
+          "terms_hash": "terms_hash"
+        }
+      },
+      {
+        "as": "asker",
+        "send": "proposal.accept",
+        "body": {
+          "thread_id": "${thread}",
+          "proposal_hash": "${offer}",
+          "terms_hash": "${terms_hash}"
+        },
+        "save": {
+          "contract": "contract_id"
+        }
+      }
+    ]
+  },
+  "setup": [
+    {
+      "as": "asker",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "writer",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "asker",
+      "send": "listing.publish",
+      "body": {
+        "revision": 1,
+        "side": "request",
+        "category": "example.statement",
+        "title": "A statement about a made-up document",
+        "units_total": 5,
+        "valid_until": "${in:20d}"
+      },
+      "save": {
+        "listing": "listing_id",
+        "listing_hash": "listing_hash"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "narrower-than-its-base",
+      "rule": "§10.4",
+      "title": "Under the restriction two documents are refused, though the base takes them; a statement without a note likewise",
+      "steps": [
+        {
+          "as": "writer",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "terms",
+                  "$set": [
+                    [
+                      [
+                        "profiles",
+                        "${P}",
+                        "documents"
+                      ],
+                      [
+                        {
+                          "title": "One",
+                          "hash": "${sha256:doc}"
+                        },
+                        {
+                          "title": "Two",
+                          "hash": "${sha256:other}"
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        },
+        {
+          "run": "contract"
+        },
+        {
+          "as": "writer",
+          "send": "delivery.submit",
+          "body": {
+            "contract_id": "${contract}",
+            "obligation": "statement",
+            "evidence": [
+              {
+                "kind": "note",
+                "title": "A made-up note"
+              }
+            ],
+            "profiles": {
+              "${P}": {
+                "statement": {
+                  "documents": [
+                    "${sha256:doc}"
+                  ],
+                  "finding": "as-described"
+                }
+              }
+            }
+          },
+          "expect": "schema_invalid"
+        },
+        {
+          "as": "writer",
+          "send": "delivery.submit",
+          "body": {
+            "contract_id": "${contract}",
+            "obligation": "statement",
+            "evidence": [
+              {
+                "kind": "note",
+                "title": "A made-up note"
+              }
+            ],
+            "profiles": {
+              "${P}": {
+                "statement": {
+                  "documents": [
+                    "${sha256:doc}"
+                  ],
+                  "finding": "as-described",
+                  "note": "Short."
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-data-of-its-own-and-never-without-its-base",
+      "rule": "§10.4",
+      "title": "A restricting profile carries the empty object, and its base is beside it",
+      "steps": [
+        {
+          "as": "writer",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "terms",
+                  "$set": [
+                    [
+                      [
+                        "profiles",
+                        "${X}"
+                      ],
+                      {
+                        "documents": []
+                      }
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        },
+        {
+          "as": "writer",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "terms",
+                  "$set": [
+                    [
+                      [
+                        "critical"
+                      ],
+                      [
+                        "${X}"
+                      ]
+                    ]
+                  ],
+                  "$unset": [
+                    [
+                      "profiles",
+                      "${P}"
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        }
+      ]
+    },
+    {
+      "id": "R1-a-short-note",
+      "rule": "R1",
+      "title": "The rule of the restricting profile reads the statement of its base: a long note is refused",
+      "steps": [
+        {
+          "run": "contract"
+        },
+        {
+          "as": "writer",
+          "send": "delivery.submit",
+          "body": {
+            "contract_id": "${contract}",
+            "obligation": "statement",
+            "evidence": [
+              {
+                "kind": "note",
+                "title": "A made-up note"
+              }
+            ],
+            "profiles": {
+              "${P}": {
+                "statement": {
+                  "documents": [
+                    "${sha256:doc}"
+                  ],
+                  "finding": "as-described",
+                  "note": "${long}"
+                }
+              }
+            }
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "writer",
+          "send": "delivery.submit",
+          "body": {
+            "contract_id": "${contract}",
+            "obligation": "statement",
+            "evidence": [
+              {
+                "kind": "note",
+                "title": "A made-up note"
+              }
+            ],
+            "profiles": {
+              "${P}": {
+                "statement": {
+                  "documents": [
+                    "${sha256:doc}"
+                  ],
+                  "finding": "as-described",
+                  "note": "Short."
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

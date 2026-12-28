@@ -1,0 +1,79 @@
+{
+  "id": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1",
+  "name": "sealed-bid",
+  "version": "0.1",
+  "title": "Sealed-bid auction with one award: the lowest amount wins a request, the highest an offer",
+  "kind": "mechanism",
+  "status": "draft",
+  "parts": [
+    "listing"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "on": "listing.publish",
+      "error": "terms_invalid",
+      "summary": "The auction is well formed: closes_at in the future, award_by after it and not after the listing's valid_until or the longest validity of a proposal at the host; one unit; the template is terms with only the bidder and the amount of the price obligation left open, names the owner in its role, and its price obligation is a payment by the customer."
+    },
+    {
+      "id": "R2",
+      "on": "listing.publish",
+      "error": "invalid_state",
+      "summary": "Once a bid is on record the listing cannot be revised."
+    },
+    {
+      "id": "R3",
+      "on": "proposal.submit",
+      "error": "invalid_state",
+      "summary": "No bid is recorded at or after closes_at."
+    },
+    {
+      "id": "R4",
+      "on": "proposal.submit",
+      "error": "forbidden",
+      "summary": "The owner submits no proposal in a thread of the auction."
+    },
+    {
+      "id": "R5",
+      "on": "proposal.submit",
+      "error": "terms_invalid",
+      "summary": "A bid is the template with the bidder, the amount and the bidder's own payout filled in and nothing else changed; the amount is not beyond the reserve; the bid is valid at least until award_by."
+    },
+    {
+      "id": "R6",
+      "on": "proposal.withdraw",
+      "error": "invalid_state",
+      "summary": "From closes_at until award_by, while the listing is open, a bid cannot be withdrawn."
+    },
+    {
+      "id": "R7",
+      "on": "proposal.decline",
+      "error": "forbidden",
+      "summary": "Before award_by, while the listing is open, the owner cannot decline a bid."
+    },
+    {
+      "id": "R8",
+      "on": "proposal.accept",
+      "error": "invalid_state",
+      "summary": "A bid cannot be accepted at or after award_by. Before closes_at it cannot either: the thread is sealed from everybody who could accept (R10)."
+    },
+    {
+      "id": "R9",
+      "on": "proposal.accept",
+      "error": "forbidden",
+      "summary": "Only the best bid can be accepted: the lowest amount for a request, the highest for an offer, of equal amounts the one recorded first. The outcome is recorded as check 'award'."
+    },
+    {
+      "id": "R10",
+      "on": "read",
+      "error": "forbidden",
+      "summary": "Before closes_at nobody but its author reads a bid, and no answer depends on it: thread.get and every message of the owner about the thread are refused alike, and threads.list shows the thread without its latest proposal."
+    },
+    {
+      "id": "R11",
+      "on": "read",
+      "error": "invalid_state",
+      "summary": "mechanism.result is answered from closes_at on, to the owner and to every bidder: every bid that stood at the close by hash, amount and order of record, and the winner. What happens to a bid later does not take it out."
+    }
+  ]
+}

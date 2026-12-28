@@ -1,0 +1,1017 @@
+{
+ "note": "Schema corpus for the profiles of this package: each entry names a schema of a profile (or, for one entry, the core's schema of a mechanism result), a document and the verdict the schema must give. An invalid document is a valid one of this file with one thing changed, and is named for that thing. The documents named \"a line feed after ...\" end one value in a line feed: the \"$\" of a pattern matches only at the very end of a string (OMPP specification §12), so they are invalid. Moved here unchanged from the corpus of the core, where these profiles once were.",
+ "cases": [
+  {
+   "name": "profile professional-review terms: valid example",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": true,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review terms: without required \"subject\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "statement_obligation": "statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review terms: without required \"statement_obligation\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review terms: without required \"review_scope\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "statement",
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review terms: without required \"responsibility\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review terms: without required \"credential_claim\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes."
+   }
+  },
+  {
+   "name": "profile professional-review terms: with an unknown member",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    },
+    "unknown_member": 1
+   }
+  },
+  {
+   "name": "profile professional-review terms: an array instead of an object",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": [
+    {
+     "subject": {
+      "title": "Structural concept",
+      "revision": "A",
+      "documents": [
+       {
+        "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+        "title": "Structural concept rev A"
+       }
+      ]
+     },
+     "statement_obligation": "statement",
+     "review_scope": [
+      "Plausibility of the load path"
+     ],
+     "responsibility": "Covers exactly the listed document hashes.",
+     "credential_claim": {
+      "title": "Structural engineer (synthetic persona)",
+      "jurisdiction": "DE-BY",
+      "verification": "self-asserted"
+     }
+    }
+   ]
+  },
+  {
+   "name": "profile professional-review delivery: valid example",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/delivery",
+   "valid": true,
+   "doc": {
+    "attestation": {
+     "subject_documents": [
+      "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0"
+     ],
+     "result": "objections",
+     "statement": "Synthetic.",
+     "conditions": [
+      "Recalculate the bearing"
+     ]
+    }
+   }
+  },
+  {
+   "name": "profile professional-review delivery: without required \"attestation\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/delivery",
+   "valid": false,
+   "doc": {}
+  },
+  {
+   "name": "profile professional-review delivery: with an unknown member",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/delivery",
+   "valid": false,
+   "doc": {
+    "attestation": {
+     "subject_documents": [
+      "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0"
+     ],
+     "result": "objections",
+     "statement": "Synthetic.",
+     "conditions": [
+      "Recalculate the bearing"
+     ]
+    },
+    "unknown_member": 1
+   }
+  },
+  {
+   "name": "profile professional-review delivery: an array instead of an object",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/delivery",
+   "valid": false,
+   "doc": [
+    {
+     "attestation": {
+      "subject_documents": [
+       "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0"
+      ],
+      "result": "objections",
+      "statement": "Synthetic.",
+      "conditions": [
+       "Recalculate the bearing"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "profile goods listing: valid example",
+   "schema": "https://openmarketplaceprotocol.org/profiles/goods/0.1#/$defs/listing",
+   "valid": true,
+   "doc": {
+    "condition": "new",
+    "manufacturer": "Synthetic Steelworks",
+    "lead_time_days": 12,
+    "specs": [
+     {
+      "name": "Profile",
+      "value": "HEB 200"
+     },
+     {
+      "name": "Length",
+      "value": "3200",
+      "unit": "mm"
+     }
+    ],
+    "declared_standards": [
+     "EN 10025-2 (declared by seller)"
+    ]
+   }
+  },
+  {
+   "name": "profile goods listing: without required \"condition\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/goods/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "manufacturer": "Synthetic Steelworks",
+    "lead_time_days": 12,
+    "specs": [
+     {
+      "name": "Profile",
+      "value": "HEB 200"
+     },
+     {
+      "name": "Length",
+      "value": "3200",
+      "unit": "mm"
+     }
+    ],
+    "declared_standards": [
+     "EN 10025-2 (declared by seller)"
+    ]
+   }
+  },
+  {
+   "name": "profile goods listing: with an unknown member",
+   "schema": "https://openmarketplaceprotocol.org/profiles/goods/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "condition": "new",
+    "manufacturer": "Synthetic Steelworks",
+    "lead_time_days": 12,
+    "specs": [
+     {
+      "name": "Profile",
+      "value": "HEB 200"
+     },
+     {
+      "name": "Length",
+      "value": "3200",
+      "unit": "mm"
+     }
+    ],
+    "declared_standards": [
+     "EN 10025-2 (declared by seller)"
+    ],
+    "unknown_member": 1
+   }
+  },
+  {
+   "name": "profile goods listing: an array instead of an object",
+   "schema": "https://openmarketplaceprotocol.org/profiles/goods/0.1#/$defs/listing",
+   "valid": false,
+   "doc": [
+    {
+     "condition": "new",
+     "manufacturer": "Synthetic Steelworks",
+     "lead_time_days": 12,
+     "specs": [
+      {
+       "name": "Profile",
+       "value": "HEB 200"
+      },
+      {
+       "name": "Length",
+       "value": "3200",
+       "unit": "mm"
+      }
+     ],
+     "declared_standards": [
+      "EN 10025-2 (declared by seller)"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "profile real-estate listing: valid example",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/listing",
+   "valid": true,
+   "doc": {
+    "transaction": "rent",
+    "property_type": "apartment",
+    "living_area_m2": 54,
+    "rooms": "2.5",
+    "monthly_cold_rent_minor": 78000
+   }
+  },
+  {
+   "name": "profile real-estate listing: without required \"transaction\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "property_type": "apartment",
+    "living_area_m2": 54,
+    "rooms": "2.5",
+    "monthly_cold_rent_minor": 78000
+   }
+  },
+  {
+   "name": "profile real-estate listing: without required \"property_type\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "transaction": "rent",
+    "living_area_m2": 54,
+    "rooms": "2.5",
+    "monthly_cold_rent_minor": 78000
+   }
+  },
+  {
+   "name": "profile real-estate listing: with an unknown member",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "transaction": "rent",
+    "property_type": "apartment",
+    "living_area_m2": 54,
+    "rooms": "2.5",
+    "monthly_cold_rent_minor": 78000,
+    "unknown_member": 1
+   }
+  },
+  {
+   "name": "profile real-estate listing: an array instead of an object",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/listing",
+   "valid": false,
+   "doc": [
+    {
+     "transaction": "rent",
+     "property_type": "apartment",
+     "living_area_m2": 54,
+     "rooms": "2.5",
+     "monthly_cold_rent_minor": 78000
+    }
+   ]
+  },
+  {
+   "name": "profile real-estate terms: valid example",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/terms",
+   "valid": true,
+   "doc": {
+    "agreement": "reservation",
+    "not_a_lease_or_deed": true
+   }
+  },
+  {
+   "name": "profile real-estate terms: without required \"agreement\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "not_a_lease_or_deed": true
+   }
+  },
+  {
+   "name": "profile real-estate terms: without required \"not_a_lease_or_deed\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "agreement": "reservation"
+   }
+  },
+  {
+   "name": "profile real-estate terms: with an unknown member",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "agreement": "reservation",
+    "not_a_lease_or_deed": true,
+    "unknown_member": 1
+   }
+  },
+  {
+   "name": "profile real-estate terms: an array instead of an object",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/terms",
+   "valid": false,
+   "doc": [
+    {
+     "agreement": "reservation",
+     "not_a_lease_or_deed": true
+    }
+   ]
+  },
+  {
+   "name": "profile professional-review: verification other than self-asserted",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "verified"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review: empty subject",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": []
+    },
+    "statement_obligation": "statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review: statement_obligation is not an obligation id",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "Statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review: unknown result",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/delivery",
+   "valid": false,
+   "doc": {
+    "attestation": {
+     "subject_documents": [
+      "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0"
+     ],
+     "result": "approved-and-stamped",
+     "statement": "Synthetic.",
+     "conditions": [
+      "Recalculate the bearing"
+     ]
+    }
+   }
+  },
+  {
+   "name": "profile real-estate: agreement called a lease",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "agreement": "lease",
+    "not_a_lease_or_deed": true
+   }
+  },
+  {
+   "name": "profile real-estate: disclaimer false",
+   "schema": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "agreement": "reservation",
+    "not_a_lease_or_deed": false
+   }
+  },
+  {
+   "name": "profile goods: fractional lead time",
+   "schema": "https://openmarketplaceprotocol.org/profiles/goods/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "condition": "new",
+    "manufacturer": "Synthetic Steelworks",
+    "lead_time_days": 1.5,
+    "specs": [
+     {
+      "name": "Profile",
+      "value": "HEB 200"
+     },
+     {
+      "name": "Length",
+      "value": "3200",
+      "unit": "mm"
+     }
+    ],
+    "declared_standards": [
+     "EN 10025-2 (declared by seller)"
+    ]
+   }
+  },
+  {
+   "name": "mechanism result: valid, a sealed-bid auction",
+   "schema": "https://openmarketplaceprotocol.org/schemas/0.1/mechanism-result.schema.json",
+   "valid": true,
+   "doc": {
+    "ompp": "0.1",
+    "object": "mechanism-result",
+    "node": "did:key:z6MkwDXHp7xCQB3U1mL4cagTXPaty1DczSvq4AUVYVW3ReCf",
+    "profile": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1",
+    "listing_id": "lst_4ae0da72e8984b4cff5360b4",
+    "listing_hash": "sha256:4ae0da72e8984b4cff5360b47ebbf015a283df57256ad050a390dbf9a91aefdf",
+    "closes_at": "2027-01-15T12:00:00.000Z",
+    "award_by": "2027-01-16T12:00:00.000Z",
+    "criterion": "lowest",
+    "tie": "first-recorded",
+    "bids": [
+     {
+      "proposal_hash": "sha256:4220abcf292ddcb7ecdec42518a32e040d468d67055b365e2cbe924106f838c5",
+      "amount_minor": 120000,
+      "recorded_seq": 3,
+      "recorded_at": "2027-01-15T10:00:00.000Z"
+     },
+     {
+      "proposal_hash": "sha256:513a81ef42e229dd09cc7ad901596e9cd7b2a0ba1bf6a36dbe03cba07819fac7",
+      "amount_minor": 135000,
+      "recorded_seq": 2,
+      "recorded_at": "2027-01-15T09:30:00.000Z"
+     }
+    ],
+    "winner": "sha256:4220abcf292ddcb7ecdec42518a32e040d468d67055b365e2cbe924106f838c5",
+    "awarded": true,
+    "as_of": "2027-01-15T12:30:00.000Z",
+    "sig": {
+     "alg": "ed25519",
+     "value": "QvH7sX1hmdlTBZ2_qB7PByDJYN9cQbGIjvk86Htghm3Wn8caCvEwZqFrTZQQYi9x95oPbSL7x9ZjkuFSoEgGBg"
+    }
+   }
+  },
+  {
+   "name": "profile sealed-bid: valid listing data",
+   "schema": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1#/$defs/listing",
+   "valid": true,
+   "doc": {
+    "closes_at": "2027-01-15T09:00:00.000Z",
+    "award_by": "2027-03-01T00:00:00.000Z",
+    "price_obligation": "payment",
+    "reserve_minor": 150000,
+    "template": {
+     "customer": "did:key:z6MktrdMqTsQGezGi1SQFuS6PKWCM7tmLAiK8eJJn8ZWcviS",
+     "title": "Structural concept for a wall opening",
+     "units": 1,
+     "currency": "EUR",
+     "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+     "obligations": [
+      {
+       "id": "work",
+       "kind": "deliver",
+       "debtor": "provider",
+       "what": "Structural concept"
+      },
+      {
+       "id": "payment",
+       "kind": "pay",
+       "debtor": "customer",
+       "after": [
+        "work"
+       ]
+      }
+     ],
+     "cancellation": {
+      "by": "none"
+     }
+    }
+   }
+  },
+  {
+   "name": "profile sealed-bid: no close",
+   "schema": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "award_by": "2027-03-01T00:00:00.000Z",
+    "price_obligation": "payment",
+    "reserve_minor": 150000,
+    "template": {
+     "customer": "did:key:z6MktrdMqTsQGezGi1SQFuS6PKWCM7tmLAiK8eJJn8ZWcviS",
+     "title": "Structural concept for a wall opening",
+     "units": 1,
+     "currency": "EUR",
+     "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+     "obligations": [
+      {
+       "id": "work",
+       "kind": "deliver",
+       "debtor": "provider",
+       "what": "Structural concept"
+      },
+      {
+       "id": "payment",
+       "kind": "pay",
+       "debtor": "customer",
+       "after": [
+        "work"
+       ]
+      }
+     ],
+     "cancellation": {
+      "by": "none"
+     }
+    }
+   }
+  },
+  {
+   "name": "profile sealed-bid: a reserve of zero",
+   "schema": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "closes_at": "2027-01-15T09:00:00.000Z",
+    "award_by": "2027-03-01T00:00:00.000Z",
+    "price_obligation": "payment",
+    "reserve_minor": 0,
+    "template": {
+     "customer": "did:key:z6MktrdMqTsQGezGi1SQFuS6PKWCM7tmLAiK8eJJn8ZWcviS",
+     "title": "Structural concept for a wall opening",
+     "units": 1,
+     "currency": "EUR",
+     "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+     "obligations": [
+      {
+       "id": "work",
+       "kind": "deliver",
+       "debtor": "provider",
+       "what": "Structural concept"
+      },
+      {
+       "id": "payment",
+       "kind": "pay",
+       "debtor": "customer",
+       "after": [
+        "work"
+       ]
+      }
+     ],
+     "cancellation": {
+      "by": "none"
+     }
+    }
+   }
+  },
+  {
+   "name": "profile sealed-bid: a price obligation that is no obligation id",
+   "schema": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "closes_at": "2027-01-15T09:00:00.000Z",
+    "award_by": "2027-03-01T00:00:00.000Z",
+    "price_obligation": "Payment",
+    "reserve_minor": 150000,
+    "template": {
+     "customer": "did:key:z6MktrdMqTsQGezGi1SQFuS6PKWCM7tmLAiK8eJJn8ZWcviS",
+     "title": "Structural concept for a wall opening",
+     "units": 1,
+     "currency": "EUR",
+     "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+     "obligations": [
+      {
+       "id": "work",
+       "kind": "deliver",
+       "debtor": "provider",
+       "what": "Structural concept"
+      },
+      {
+       "id": "payment",
+       "kind": "pay",
+       "debtor": "customer",
+       "after": [
+        "work"
+       ]
+      }
+     ],
+     "cancellation": {
+      "by": "none"
+     }
+    }
+   }
+  },
+  {
+   "name": "profile sealed-bid: a kind of auction the profile does not know",
+   "schema": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "closes_at": "2027-01-15T09:00:00.000Z",
+    "award_by": "2027-03-01T00:00:00.000Z",
+    "price_obligation": "payment",
+    "reserve_minor": 150000,
+    "template": {
+     "customer": "did:key:z6MktrdMqTsQGezGi1SQFuS6PKWCM7tmLAiK8eJJn8ZWcviS",
+     "title": "Structural concept for a wall opening",
+     "units": 1,
+     "currency": "EUR",
+     "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+     "obligations": [
+      {
+       "id": "work",
+       "kind": "deliver",
+       "debtor": "provider",
+       "what": "Structural concept"
+      },
+      {
+       "id": "payment",
+       "kind": "pay",
+       "debtor": "customer",
+       "after": [
+        "work"
+       ]
+      }
+     ],
+     "cancellation": {
+      "by": "none"
+     }
+    },
+    "second_price": true
+   }
+  },
+  {
+   "name": "profile reward-pool: valid listing data",
+   "schema": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1#/$defs/listing",
+   "valid": true,
+   "doc": {
+    "pool_minor": 100000,
+    "awards": 2,
+    "shares": [
+     {
+      "role": "author",
+      "weight": 9
+     },
+     {
+      "role": "reviewer",
+      "weight": 1,
+      "recipient": "did:key:z6Mksiyrn2Dgk9NDT68tEJADLXBd5k2wyPkrH1z3EbM7napK"
+     }
+    ]
+   }
+  },
+  {
+   "name": "profile reward-pool: valid terms data",
+   "schema": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1#/$defs/terms",
+   "valid": true,
+   "doc": {
+    "role": "author"
+   }
+  },
+  {
+   "name": "profile reward-pool: no shares",
+   "schema": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "pool_minor": 100000,
+    "awards": 2,
+    "shares": []
+   }
+  },
+  {
+   "name": "profile reward-pool: a weight of zero",
+   "schema": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "pool_minor": 100000,
+    "awards": 2,
+    "shares": [
+     {
+      "role": "author",
+      "weight": 0
+     },
+     {
+      "role": "reviewer",
+      "weight": 1,
+      "recipient": "did:key:z6Mksiyrn2Dgk9NDT68tEJADLXBd5k2wyPkrH1z3EbM7napK"
+     }
+    ]
+   }
+  },
+  {
+   "name": "profile reward-pool: a weight as a percentage with decimals",
+   "schema": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "pool_minor": 100000,
+    "awards": 2,
+    "shares": [
+     {
+      "role": "author",
+      "weight": 87.5
+     },
+     {
+      "role": "reviewer",
+      "weight": 1,
+      "recipient": "did:key:z6Mksiyrn2Dgk9NDT68tEJADLXBd5k2wyPkrH1z3EbM7napK"
+     }
+    ]
+   }
+  },
+  {
+   "name": "profile reward-pool: an empty pool",
+   "schema": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "pool_minor": 0,
+    "awards": 2,
+    "shares": [
+     {
+      "role": "author",
+      "weight": 9
+     },
+     {
+      "role": "reviewer",
+      "weight": 1,
+      "recipient": "did:key:z6Mksiyrn2Dgk9NDT68tEJADLXBd5k2wyPkrH1z3EbM7napK"
+     }
+    ]
+   }
+  },
+  {
+   "name": "profile reward-pool: a share given as an amount",
+   "schema": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1#/$defs/listing",
+   "valid": false,
+   "doc": {
+    "pool_minor": 100000,
+    "awards": 2,
+    "shares": [
+     {
+      "role": "author",
+      "weight": 9,
+      "amount_minor": 90000
+     },
+     {
+      "role": "reviewer",
+      "weight": 1,
+      "recipient": "did:key:z6Mksiyrn2Dgk9NDT68tEJADLXBd5k2wyPkrH1z3EbM7napK"
+     }
+    ]
+   }
+  },
+  {
+   "name": "profile professional-review: a line feed after \"statement_obligation\"",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "statement\n",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review: a line feed after the hash of a subject document",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/terms",
+   "valid": false,
+   "doc": {
+    "subject": {
+     "title": "Structural concept",
+     "revision": "A",
+     "documents": [
+      {
+       "hash": "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0\n",
+       "title": "Structural concept rev A"
+      }
+     ]
+    },
+    "statement_obligation": "statement",
+    "review_scope": [
+     "Plausibility of the load path"
+    ],
+    "responsibility": "Covers exactly the listed document hashes.",
+    "credential_claim": {
+     "title": "Structural engineer (synthetic persona)",
+     "jurisdiction": "DE-BY",
+     "verification": "self-asserted"
+    }
+   }
+  },
+  {
+   "name": "profile professional-review: a line feed after a document hash in the attestation",
+   "schema": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1#/$defs/delivery",
+   "valid": false,
+   "doc": {
+    "attestation": {
+     "subject_documents": [
+      "sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0\n"
+     ],
+     "result": "objections",
+     "statement": "Synthetic.",
+     "conditions": [
+      "Recalculate the bearing"
+     ]
+    }
+   }
+  }
+ ]
+}

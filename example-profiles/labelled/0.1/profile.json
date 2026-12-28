@@ -1,0 +1,13 @@
+{
+  "id": "https://openmarketplaceprotocol.org/example-profiles/labelled/0.1",
+  "name": "labelled",
+  "version": "0.1",
+  "title": "EXAMPLE of a profile that is vocabulary only: a colour and a weight on a listing, a wrapping in the terms. Invented to show and to test the mechanism.",
+  "kind": "domain",
+  "status": "example",
+  "parts": [
+    "listing",
+    "terms"
+  ],
+  "rules": []
+}

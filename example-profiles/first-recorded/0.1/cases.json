@@ -1,0 +1,794 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/example-profiles/first-recorded/0.1",
+  "note": "Conformance cases for the EXAMPLE mechanism. Made-up parties. Six cases wait two seconds for a listing to close: the format has no clock of its own.",
+  "requires": {
+    "profiles": [
+      "https://openmarketplaceprotocol.org/example-profiles/first-recorded/0.1"
+    ]
+  },
+  "actors": {
+    "owner": {},
+    "p1": {},
+    "p2": {},
+    "awarder": {
+      "agent_of": "owner",
+      "scopes": [
+        "read",
+        "mechanism:award"
+      ],
+      "limits": {
+        "currency": "EUR",
+        "max_per_contract_minor": 100000,
+        "max_total_minor": 100000
+      }
+    }
+  },
+  "define": {
+    "M": "https://openmarketplaceprotocol.org/example-profiles/first-recorded/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "listing_body": {
+      "revision": 1,
+      "side": "request",
+      "category": "example.work",
+      "title": "Made-up work, to whoever is recorded first",
+      "units_total": 1,
+      "valid_until": "${in:20d}",
+      "profiles": {
+        "${M}": {
+          "closes_at": "${in:2s}"
+        }
+      },
+      "critical": [
+        "${M}"
+      ]
+    },
+    "two": [
+      {
+        "as": "p1",
+        "send": "proposal.submit",
+        "body": {
+          "listing_id": "${listing}",
+          "listing_hash": "${listing_hash}",
+          "seq": 1,
+          "supersedes": null,
+          "valid_until": "${in:3d}",
+          "terms": {
+            "provider": "${did:p1}",
+            "customer": "${did:owner}",
+            "title": "Made-up work",
+            "units": 1,
+            "currency": "EUR",
+            "rail": "${rail}",
+            "obligations": [
+              {
+                "id": "work",
+                "kind": "deliver",
+                "debtor": "provider",
+                "what": "The made-up work",
+                "due": {
+                  "by": "${in:10d}"
+                }
+              },
+              {
+                "id": "payment",
+                "kind": "pay",
+                "debtor": "customer",
+                "amount_minor": 1000,
+                "after": [
+                  "work"
+                ]
+              }
+            ],
+            "cancellation": {
+              "by": "either"
+            }
+          }
+        },
+        "save": {
+          "thread1": "thread_id",
+          "prop1": "proposal_hash",
+          "hash1": "terms_hash"
+        },
+        "check": [
+          [
+            [
+              "checks"
+            ],
+            [
+              {
+                "check": "received",
+                "result": "before-close"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "as": "p2",
+        "send": "proposal.submit",
+        "body": {
+          "listing_id": "${listing}",
+          "listing_hash": "${listing_hash}",
+          "seq": 1,
+          "supersedes": null,
+          "valid_until": "${in:3d}",
+          "terms": {
+            "provider": "${did:p2}",
+            "customer": "${did:owner}",
+            "title": "Made-up work",
+            "units": 1,
+            "currency": "EUR",
+            "rail": "${rail}",
+            "obligations": [
+              {
+                "id": "work",
+                "kind": "deliver",
+                "debtor": "provider",
+                "what": "The made-up work",
+                "due": {
+                  "by": "${in:10d}"
+                }
+              },
+              {
+                "id": "payment",
+                "kind": "pay",
+                "debtor": "customer",
+                "amount_minor": 1000,
+                "after": [
+                  "work"
+                ]
+              }
+            ],
+            "cancellation": {
+              "by": "either"
+            }
+          }
+        },
+        "save": {
+          "thread2": "thread_id",
+          "prop2": "proposal_hash",
+          "hash2": "terms_hash"
+        }
+      }
+    ],
+    "closed": [
+      {
+        "as": "p1",
+        "query": "mechanism.result",
+        "params": {
+          "listing_id": "${listing}"
+        },
+        "wait": true,
+        "check": [
+          [
+            [
+              "record",
+              "first"
+            ],
+            "${prop1}"
+          ]
+        ]
+      }
+    ]
+  },
+  "setup": [
+    {
+      "as": "owner",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "p1",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "p2",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "owner",
+      "send": "listing.publish",
+      "body": "${listing_body}",
+      "save": {
+        "listing": "listing_id",
+        "listing_hash": "listing_hash"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "R1-closes-in-the-future",
+      "rule": "R1",
+      "title": "A listing that has closed already, or closes after it ends, is not listed",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${M}",
+                  "closes_at"
+                ],
+                "${in:0s}"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${M}",
+                  "closes_at"
+                ],
+                "${in:30d}"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        }
+      ]
+    },
+    {
+      "id": "a-mechanism-is-critical-and-stays",
+      "rule": "§10.7",
+      "title": "A listing names its mechanism in critical and keeps it for its whole life",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "critical"
+                ],
+                []
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                2
+              ]
+            ],
+            "$unset": [
+              [
+                "profiles"
+              ],
+              [
+                "critical"
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R2-no-revision-after-a-proposal",
+      "rule": "R2",
+      "title": "Before the first proposal the owner can revise the listing, after it not",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                2
+              ],
+              [
+                [
+                  "title"
+                ],
+                "Made-up work, corrected"
+              ]
+            ]
+          },
+          "save": {
+            "listing_hash": "listing_hash"
+          }
+        },
+        {
+          "as": "p1",
+          "send": "proposal.submit",
+          "body": {
+            "listing_id": "${listing}",
+            "listing_hash": "${listing_hash}",
+            "seq": 1,
+            "supersedes": null,
+            "valid_until": "${in:3d}",
+            "terms": {
+              "provider": "${did:p1}",
+              "customer": "${did:owner}",
+              "title": "Made-up work",
+              "units": 1,
+              "currency": "EUR",
+              "rail": "${rail}",
+              "obligations": [
+                {
+                  "id": "work",
+                  "kind": "deliver",
+                  "debtor": "provider",
+                  "what": "The made-up work",
+                  "due": {
+                    "by": "${in:10d}"
+                  }
+                },
+                {
+                  "id": "payment",
+                  "kind": "pay",
+                  "debtor": "customer",
+                  "amount_minor": 1000,
+                  "after": [
+                    "work"
+                  ]
+                }
+              ],
+              "cancellation": {
+                "by": "either"
+              }
+            }
+          }
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                3
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R3-R5-sealed-and-not-for-the-owner",
+      "rule": "R5",
+      "title": "Before the close a proposal is read by its author only, and the owner makes none",
+      "steps": [
+        {
+          "run": "two"
+        },
+        {
+          "as": "owner",
+          "query": "thread.get",
+          "params": {
+            "thread_id": "${thread1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "p1",
+          "query": "thread.get",
+          "params": {
+            "thread_id": "${thread1}"
+          },
+          "check": [
+            [
+              [
+                "proposals",
+                0,
+                "proposal_hash"
+              ],
+              "${prop1}"
+            ]
+          ]
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${hash1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "p1",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R3-the-owner-proposes-nothing",
+      "rule": "R3",
+      "title": "After the close the owner still makes no proposal in a thread of its listing",
+      "steps": [
+        {
+          "run": "two"
+        },
+        {
+          "run": "closed"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.submit",
+          "body": {
+            "listing_id": "${listing}",
+            "listing_hash": "${listing_hash}",
+            "thread_id": "${thread1}",
+            "seq": 2,
+            "supersedes": "${prop1}",
+            "valid_until": "${in:3d}",
+            "terms": {
+              "provider": "${did:p1}",
+              "customer": "${did:owner}",
+              "title": "Made-up work",
+              "units": 1,
+              "currency": "EUR",
+              "rail": "${rail}",
+              "obligations": [
+                {
+                  "id": "work",
+                  "kind": "deliver",
+                  "debtor": "provider",
+                  "what": "The made-up work",
+                  "due": {
+                    "by": "${in:10d}"
+                  }
+                },
+                {
+                  "id": "payment",
+                  "kind": "pay",
+                  "debtor": "customer",
+                  "amount_minor": 1000,
+                  "after": [
+                    "work"
+                  ]
+                }
+              ],
+              "cancellation": {
+                "by": "either"
+              }
+            }
+          },
+          "expect": "forbidden"
+        }
+      ]
+    },
+    {
+      "id": "R4-no-proposal-after-the-close",
+      "rule": "R4",
+      "title": "After the close no proposal for a new contract is taken",
+      "steps": [
+        {
+          "run": "two"
+        },
+        {
+          "run": "closed"
+        },
+        {
+          "as": "p2",
+          "send": "proposal.submit",
+          "body": {
+            "listing_id": "${listing}",
+            "listing_hash": "${listing_hash}",
+            "thread_id": "${thread2}",
+            "seq": 2,
+            "supersedes": "${prop2}",
+            "valid_until": "${in:3d}",
+            "terms": {
+              "provider": "${did:p2}",
+              "customer": "${did:owner}",
+              "title": "Made-up work",
+              "units": 1,
+              "currency": "EUR",
+              "rail": "${rail}",
+              "obligations": [
+                {
+                  "id": "work",
+                  "kind": "deliver",
+                  "debtor": "provider",
+                  "what": "The made-up work",
+                  "due": {
+                    "by": "${in:10d}"
+                  }
+                },
+                {
+                  "id": "payment",
+                  "kind": "pay",
+                  "debtor": "customer",
+                  "amount_minor": 1000,
+                  "after": [
+                    "work"
+                  ]
+                }
+              ],
+              "cancellation": {
+                "by": "either"
+              }
+            }
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R7-no-withdrawal-after-the-close",
+      "rule": "R7",
+      "title": "Before the close a proposal can be withdrawn, after it not",
+      "steps": [
+        {
+          "run": "two"
+        },
+        {
+          "as": "p2",
+          "send": "proposal.withdraw",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}"
+          }
+        },
+        {
+          "as": "p1",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "wait": true,
+          "check": [
+            [
+              [
+                "record",
+                "first"
+              ],
+              "${prop1}"
+            ]
+          ]
+        },
+        {
+          "as": "p1",
+          "send": "proposal.withdraw",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}"
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R6-only-the-first",
+      "rule": "R6",
+      "title": "After the close only the proposal recorded first can be accepted, also by an agent that may only award",
+      "steps": [
+        {
+          "run": "two"
+        },
+        {
+          "run": "closed"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}",
+            "terms_hash": "${hash2}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "awarder",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}",
+            "terms_hash": "${hash2}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "awarder",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${hash1}"
+          },
+          "save": {
+            "contract": "contract_id"
+          },
+          "check": [
+            [
+              [
+                "checks"
+              ],
+              [
+                {
+                  "check": "award",
+                  "result": "first-recorded"
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "as": "p2",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "first"
+              ],
+              "${prop1}"
+            ],
+            [
+              [
+                "record",
+                "profile"
+              ],
+              "${M}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R8-the-result-is-for-those-who-took-part",
+      "rule": "R8",
+      "title": "The result is stated to the owner and to whoever has a thread, and to nobody else",
+      "steps": [
+        {
+          "run": "two"
+        },
+        {
+          "run": "closed"
+        },
+        {
+          "as": "owner",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "proposals",
+                0,
+                "proposal_hash"
+              ],
+              "${prop1}"
+            ],
+            [
+              [
+                "record",
+                "proposals",
+                1,
+                "proposal_hash"
+              ],
+              "${prop2}"
+            ]
+          ]
+        },
+        {
+          "as": "awarder",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "first"
+              ],
+              "${prop1}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R9-the-first-is-not-declined",
+      "rule": "R9",
+      "title": "After the close the owner can decline a proposal, but not the one recorded first",
+      "steps": [
+        {
+          "run": "two"
+        },
+        {
+          "run": "closed"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.decline",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.decline",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}"
+          }
+        },
+        {
+          "as": "p1",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "first"
+              ],
+              "${prop1}"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+/* Open Marketplace Protocol: the site's one stylesheet. No fonts are loaded: the stacks below
+   name faces a reader's own system already has. */
+
+:root {
+  --paper: #fafbf9;
+  --ink: #17211d;
+  --muted: #56645d;
+  --green: #0a6a4c;
+  --mark: #059669;
+  --rule: #d3dcd6;
+  --tint: #edf2ee;
+  --note-bg: #fff3d1;
+  --note-ink: #5f4200;
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --measure: 40rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121815;
+    --ink: #e4ebe6;
+    --muted: #9aaba2;
+    --green: #5fd0a6;
+    --rule: #2c3833;
+    --tint: #1a231f;
+    --note-bg: #3a2e0a;
+    --note-ink: #f3dfa2;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: 106.25%; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  line-height: 1.6;
+}
+
+a { color: var(--green); text-decoration-thickness: 0.06em; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 0.12em; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; border-radius: 2px; }
+
+.skip { position: absolute; left: -100rem; top: 0; background: var(--paper); padding: 0.5rem 1rem; z-index: 2; }
+.skip:focus { left: 0; }
+
+/* The standing notice: on every page, above everything, in the one colour kept for it. */
+.status {
+  margin: 0;
+  padding: 0.55rem 1.25rem;
+  background: var(--note-bg);
+  color: var(--note-ink);
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+header.site {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+}
+header.site .name { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--ink); font-weight: 650; text-decoration: none; letter-spacing: -0.005em; }
+header.site .name img { border-radius: 6px; }
+header.site nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.3rem; margin: 0; padding: 0; list-style: none; font-size: 0.94rem; }
+header.site nav a { color: var(--ink); text-decoration: none; padding: 0.2rem 0; border-bottom: 2px solid transparent; }
+header.site nav a:hover { border-bottom-color: var(--rule); }
+header.site nav a[aria-current="page"] { border-bottom-color: var(--mark); }
+
+.frame { max-width: 72rem; margin: 0 auto; padding: 2.2rem 1.25rem 4rem; }
+main { min-width: 0; }
+main > *, main section > *, .opening > * { max-width: var(--measure); }
+main > .table-wrap, main section > .table-wrap, main > pre, main section > pre, .wide main > * { max-width: 100%; }
+
+h1, h2, h3, h4 { font-family: var(--serif); line-height: 1.2; font-weight: 700; margin: 2.2em 0 0.6em; text-wrap: balance; }
+h1 { font-size: 2.074rem; letter-spacing: -0.012em; margin-top: 0; }
+h2 { font-size: 1.44rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.2rem; }
+h4 { font-size: 1rem; }
+p, ul, ol, dl, blockquote, pre, .table-wrap { margin: 0 0 1.1em; }
+ul, ol { padding-left: 1.4em; }
+li { margin: 0.3em 0; }
+li > p { margin-bottom: 0.5em; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.2rem 0; max-width: 100%; }
+strong { font-weight: 700; }
+
+code { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+:not(pre) > code { background: var(--tint); padding: 0.08em 0.3em; border-radius: 3px; }
+pre { background: var(--tint); padding: 0.9rem 1rem; overflow-x: auto; border-radius: 4px; line-height: 1.5; font-size: 0.86rem; }
+pre code { font-size: 1em; overflow-wrap: normal; }
+pre.plain { white-space: pre-wrap; font-family: var(--mono); }
+
+blockquote { margin-left: 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 3px solid var(--mark); }
+blockquote > :last-child { margin-bottom: 0; }
+
+.identifier, .aside { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); }
+
+/* Tables are data: a plain face, hairlines under rows, and their own scroll when the page is narrow. */
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: 0.86rem; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 650; border-bottom-color: var(--ink); white-space: nowrap; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td:first-child, th:first-child { min-width: 9rem; }
+code.hash { font-size: 0.78em; background: none; padding: 0; color: var(--muted); }
+table.files td:first-child { white-space: nowrap; }
+table.ids td:first-child code { background: none; padding: 0; }
+
+/* The first page opens with the sentence, then with what the protocol is made of: an exchange, step by step. */
+.opening h1 { font-size: clamp(1.9rem, 1.2rem + 3.2vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; max-width: 21ch; margin-bottom: 0.55em; }
+.opening p { font-size: 1.2rem; line-height: 1.5; }
+
+.exchange { margin-top: 2.6rem; }
+ol.ledger { list-style: none; counter-reset: step; padding: 0; margin: 1.4rem 0 1.6rem; max-width: 46rem; border-top: 1px solid var(--ink); }
+ol.ledger > li { counter-increment: step; position: relative; margin: 0; padding: 0.75rem 0 0.75rem 3.2rem; border-bottom: 1px solid var(--rule); }
+ol.ledger > li::before { content: counter(step); position: absolute; left: 0; top: 0.7rem; width: 2.2rem; font-family: var(--sans); font-variant-numeric: tabular-nums; font-weight: 650; color: var(--green); }
+ol.ledger code { background: none; padding: 0; color: var(--green); font-weight: 600; }
+
+dl.here { margin-top: 1rem; }
+dl.here dt { font-weight: 700; margin-top: 1rem; }
+dl.here dd { margin: 0.15rem 0 0; }
+
+/* A long document gets its contents beside it when there is room, and above it when there is not. */
+.toc { font-family: var(--sans); font-size: 0.88rem; line-height: 1.4; margin-bottom: 2rem; }
+.toc h2 { font-family: var(--sans); font-size: 0.88rem; font-weight: 650; border: 0; padding: 0; margin: 0 0 0.5rem; }
+.toc ol { list-style: none; padding: 0; margin: 0; columns: 2 14rem; column-gap: 1.5rem; }
+.toc li { margin: 0 0 0.35rem; break-inside: avoid; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+
+@media (min-width: 62rem) {
+  .frame.with-toc { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; }
+  .toc { position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow-y: auto; margin: 0; padding-right: 0.5rem; }
+  .toc ol { columns: auto; }
+}
+
+footer.site { border-top: 1px solid var(--rule); padding: 1.4rem 1.25rem 2.5rem; font-family: var(--sans); font-size: 0.84rem; color: var(--muted); }
+footer.site p { max-width: 72rem; margin: 0 auto 0.4rem; }
+footer.site code { background: none; padding: 0; }
+
+@media (max-width: 34rem) {
+  html { font-size: 100%; }
+  .frame { padding-top: 1.5rem; }
+  ol.ledger > li { padding-left: 2.2rem; }
+  ol.ledger > li::before { width: 1.6rem; }
+  .table-wrap table { min-width: 32rem; }
+}
+
+@media print {
+  .status, header.site nav, .toc, .skip { display: none; }
+  body { background: #fff; color: #000; }
+  a { color: inherit; }
+}

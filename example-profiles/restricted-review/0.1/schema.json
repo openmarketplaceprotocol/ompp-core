@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/example-profiles/restricted-review/0.1",
+  "title": "Example restricting profile (schema). Each part is applied to the data of the base profile; it can only narrow what the base accepts.",
+  "$defs": {
+    "terms": {
+      "type": "object",
+      "required": [
+        "excluded"
+      ],
+      "properties": {
+        "credential_claim": {
+          "type": "object",
+          "required": [
+            "jurisdiction",
+            "register",
+            "registration_id"
+          ],
+          "properties": {
+            "jurisdiction": {
+              "const": "XX-EXAMPLE"
+            }
+          }
+        },
+        "review_scope": {
+          "type": "array",
+          "minItems": 2
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "attestation": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "enum": [
+                "no-objections",
+                "objections"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1574 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1",
+  "note": "Conformance cases for the sealed-bid auction. Synthetic parties. Six cases wait two to four seconds for an auction to close or for its time of award to pass: the format has no clock of its own.",
+  "requires": {
+    "profiles": [
+      "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1"
+    ]
+  },
+  "actors": {
+    "owner": {},
+    "b1": {},
+    "b2": {},
+    "stranger": {},
+    "awarder": {
+      "agent_of": "owner",
+      "scopes": [
+        "read",
+        "mechanism:award"
+      ],
+      "limits": {
+        "currency": "EUR",
+        "max_per_contract_minor": 100000,
+        "max_total_minor": 100000
+      }
+    }
+  },
+  "define": {
+    "S": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "template": {
+      "customer": "${did:owner}",
+      "title": "Roof survey",
+      "units": 1,
+      "currency": "EUR",
+      "rail": "${rail}",
+      "obligations": [
+        {
+          "id": "work",
+          "kind": "deliver",
+          "debtor": "provider",
+          "what": "Survey report"
+        },
+        {
+          "id": "payment",
+          "kind": "pay",
+          "debtor": "customer",
+          "after": [
+            "work"
+          ]
+        }
+      ],
+      "cancellation": {
+        "by": "none"
+      }
+    },
+    "auction": {
+      "closes_at": "${in:1h}",
+      "award_by": "${in:2h}",
+      "price_obligation": "payment",
+      "reserve_minor": 100000,
+      "template": "${template}"
+    },
+    "closing": {
+      "closes_at": "${in:2s}",
+      "award_by": "${in:2h}",
+      "price_obligation": "payment",
+      "template": "${template}"
+    },
+    "listing_body": {
+      "revision": 1,
+      "side": "request",
+      "category": "service",
+      "title": "Roof survey, by auction",
+      "units_total": 1,
+      "valid_until": "${in:2d}",
+      "profiles": {
+        "${S}": "${auction}"
+      },
+      "critical": [
+        "${S}"
+      ]
+    },
+    "proposal": {
+      "listing_id": "${listing}",
+      "listing_hash": "${listing_hash}",
+      "seq": 1,
+      "supersedes": null,
+      "terms": "${template}",
+      "valid_until": "${in:3h}"
+    },
+    "closed_auction": [
+      {
+        "as": "owner",
+        "send": "listing.publish",
+        "body": {
+          "$use": "listing_body",
+          "$set": [
+            [
+              [
+                "profiles",
+                "${S}"
+              ],
+              "${closing}"
+            ]
+          ]
+        },
+        "save": {
+          "listing": "listing_id",
+          "listing_hash": "listing_hash"
+        }
+      },
+      {
+        "as": "b1",
+        "send": "proposal.submit",
+        "body": {
+          "$use": "proposal",
+          "$set": [
+            [
+              [
+                "terms"
+              ],
+              {
+                "$use": "template",
+                "$set": [
+                  [
+                    [
+                      "provider"
+                    ],
+                    "${did:b1}"
+                  ],
+                  [
+                    [
+                      "obligations",
+                      1,
+                      "amount_minor"
+                    ],
+                    80000
+                  ]
+                ]
+              }
+            ]
+          ]
+        },
+        "save": {
+          "thread1": "thread_id",
+          "prop1": "proposal_hash",
+          "th1": "terms_hash"
+        }
+      },
+      {
+        "as": "b2",
+        "send": "proposal.submit",
+        "body": {
+          "$use": "proposal",
+          "$set": [
+            [
+              [
+                "terms"
+              ],
+              {
+                "$use": "template",
+                "$set": [
+                  [
+                    [
+                      "provider"
+                    ],
+                    "${did:b2}"
+                  ],
+                  [
+                    [
+                      "obligations",
+                      1,
+                      "amount_minor"
+                    ],
+                    70000
+                  ]
+                ]
+              }
+            ]
+          ]
+        },
+        "save": {
+          "thread2": "thread_id",
+          "prop2": "proposal_hash",
+          "th2": "terms_hash"
+        }
+      },
+      {
+        "as": "owner",
+        "query": "mechanism.result",
+        "params": {
+          "listing_id": "${listing}"
+        },
+        "check": [
+          [
+            [
+              "record",
+              "winner"
+            ],
+            "${prop2}"
+          ],
+          [
+            [
+              "record",
+              "bids",
+              0,
+              "amount_minor"
+            ],
+            70000
+          ],
+          [
+            [
+              "record",
+              "bids",
+              1,
+              "proposal_hash"
+            ],
+            "${prop1}"
+          ],
+          [
+            [
+              "record",
+              "criterion"
+            ],
+            "lowest"
+          ],
+          [
+            [
+              "record",
+              "awarded"
+            ],
+            false
+          ]
+        ],
+        "wait": true
+      }
+    ],
+    "short_lived": {
+      "closes_at": "${in:2s}",
+      "award_by": "${in:4s}",
+      "price_obligation": "payment",
+      "template": "${template}"
+    }
+  },
+  "setup": [
+    {
+      "as": "owner",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "owner",
+      "send": "listing.publish",
+      "body": "${listing_body}",
+      "save": {
+        "listing": "listing_id",
+        "listing_hash": "listing_hash"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "R1-not-well-formed",
+      "rule": "R1",
+      "title": "An auction awarded before it closes, for two units, or with a template that names the bidder is not listed",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${S}",
+                  "award_by"
+                ],
+                "${in:0h}"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "units_total"
+                ],
+                2
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${S}",
+                  "template",
+                  "provider"
+                ],
+                "${did:b1}"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${S}",
+                  "template",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                500
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${S}",
+                  "template",
+                  "customer"
+                ],
+                "${did:b1}"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        }
+      ]
+    },
+    {
+      "id": "a-mechanism-is-critical-and-stays",
+      "rule": "§10.7",
+      "title": "A listing names its mechanism in critical and keeps it for its whole life",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "critical"
+                ],
+                []
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                2
+              ]
+            ],
+            "$unset": [
+              [
+                "profiles"
+              ],
+              [
+                "critical"
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R2-no-revision-after-a-bid",
+      "rule": "R2",
+      "title": "Before the first bid the owner can revise the listing, after it not",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                2
+              ],
+              [
+                [
+                  "title"
+                ],
+                "Roof survey, corrected"
+              ]
+            ]
+          },
+          "save": {
+            "listing_hash": "listing_hash"
+          }
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      80000
+                    ]
+                  ]
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                3
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R4-the-owner-does-not-bid",
+      "rule": "R4",
+      "title": "The owner makes no counter-proposal in the thread of a bidder: before the close the thread is sealed, after it the rule says so",
+      "steps": [
+        {
+          "run": "closed_auction"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      60000
+                    ]
+                  ]
+                }
+              ],
+              [
+                [
+                  "thread_id"
+                ],
+                "${thread1}"
+              ],
+              [
+                [
+                  "seq"
+                ],
+                2
+              ],
+              [
+                [
+                  "supersedes"
+                ],
+                "${prop1}"
+              ]
+            ]
+          },
+          "expect": "forbidden"
+        }
+      ]
+    },
+    {
+      "id": "R5-a-bid-is-the-template-and-an-amount",
+      "rule": "R5",
+      "title": "A bid that changes the terms, goes beyond the reserve, leaves the amount open or ends before award_by is not recorded; a second bid replaces the first",
+      "steps": [
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      80000
+                    ],
+                    [
+                      [
+                        "cancellation"
+                      ],
+                      {
+                        "by": "provider"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      100001
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "up_to_minor"
+                      ],
+                      80000
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      80000
+                    ]
+                  ]
+                }
+              ],
+              [
+                [
+                  "valid_until"
+                ],
+                "${in:1h}"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      100000
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      90000
+                    ]
+                  ]
+                }
+              ],
+              [
+                [
+                  "thread_id"
+                ],
+                "${thread1}"
+              ],
+              [
+                [
+                  "seq"
+                ],
+                2
+              ],
+              [
+                [
+                  "supersedes"
+                ],
+                "${prop1}"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R7-no-decline-before-the-award",
+      "rule": "R7",
+      "title": "After the close, while the rule has not decided, the owner cannot decline a bid",
+      "steps": [
+        {
+          "run": "closed_auction"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.decline",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.decline",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}"
+          },
+          "expect": "forbidden"
+        }
+      ]
+    },
+    {
+      "id": "R8-no-award-after-award-by",
+      "rule": "R8",
+      "title": "When award_by has passed, the best bid cannot be accepted any more, and the result says so",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${S}"
+                ],
+                "${short_lived}"
+              ]
+            ]
+          },
+          "save": {
+            "listing": "listing_id",
+            "listing_hash": "listing_hash"
+          }
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      80000
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "b1",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "winner"
+              ],
+              "${prop1}"
+            ],
+            [
+              [
+                "record",
+                "awardable"
+              ],
+              false
+            ],
+            [
+              [
+                "record",
+                "awarded"
+              ],
+              false
+            ]
+          ],
+          "wait": true
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "b1",
+          "send": "proposal.withdraw",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R10-sealed-until-the-close",
+      "rule": "R10",
+      "title": "Before the close the owner learns that a bid came, not what it says: reading the thread and every message about it get the same refusal; the bidder reads and withdraws its own",
+      "steps": [
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      80000
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "owner",
+          "query": "thread.get",
+          "params": {
+            "thread_id": "${thread1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${listing_hash}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "awarder",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.decline",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      60000
+                    ]
+                  ]
+                }
+              ],
+              [
+                [
+                  "thread_id"
+                ],
+                "${thread1}"
+              ],
+              [
+                [
+                  "seq"
+                ],
+                7
+              ]
+            ]
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "owner",
+          "query": "threads.list",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "items",
+                0,
+                "latest"
+              ],
+              null
+            ],
+            [
+              [
+                "items",
+                0,
+                "proposals"
+              ],
+              1
+            ]
+          ]
+        },
+        {
+          "as": "b1",
+          "query": "thread.get",
+          "params": {
+            "thread_id": "${thread1}"
+          },
+          "check": [
+            [
+              [
+                "proposals",
+                0,
+                "proposal_hash"
+              ],
+              "${prop1}"
+            ]
+          ]
+        },
+        {
+          "as": "b1",
+          "query": "threads.list",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "items",
+                0,
+                "latest",
+                "proposal_hash"
+              ],
+              "${prop1}"
+            ]
+          ]
+        },
+        {
+          "as": "b1",
+          "send": "proposal.withdraw",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R11-no-result-before-the-close",
+      "rule": "R11",
+      "title": "mechanism.result is not answered before the close, and never to a party without a bid",
+      "steps": [
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      80000
+                    ]
+                  ]
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "as": "owner",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "b1",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "stranger",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "expect": "forbidden"
+        }
+      ]
+    },
+    {
+      "id": "R3-no-bid-after-the-close",
+      "rule": "R3",
+      "title": "After the close a bid is not recorded, not a first one and not a better one",
+      "steps": [
+        {
+          "run": "closed_auction"
+        },
+        {
+          "as": "stranger",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:stranger}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      10000
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      60000
+                    ]
+                  ]
+                }
+              ],
+              [
+                [
+                  "thread_id"
+                ],
+                "${thread1}"
+              ],
+              [
+                [
+                  "seq"
+                ],
+                2
+              ],
+              [
+                [
+                  "supersedes"
+                ],
+                "${prop1}"
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R6-no-withdrawal-after-the-close",
+      "rule": "R6",
+      "title": "Between the close and the award a bid cannot be withdrawn; once the auction is awarded, what is left can go",
+      "steps": [
+        {
+          "run": "closed_auction"
+        },
+        {
+          "as": "b2",
+          "send": "proposal.withdraw",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "b1",
+          "send": "proposal.withdraw",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}",
+            "terms_hash": "${th2}"
+          }
+        },
+        {
+          "as": "b1",
+          "send": "proposal.withdraw",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R9-only-the-best-bid",
+      "rule": "R9",
+      "title": "Only the lowest bid can be accepted. An agent with the scope mechanism:award accepts it, and the result says so to every bidder",
+      "steps": [
+        {
+          "run": "closed_auction"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "awarder",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "awarder",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}",
+            "terms_hash": "${th2}"
+          },
+          "check": [
+            [
+              [
+                "checks",
+                0,
+                "check"
+              ],
+              "award"
+            ],
+            [
+              [
+                "checks",
+                0,
+                "result"
+              ],
+              "best-bid"
+            ],
+            [
+              [
+                "checks",
+                0,
+                "bids"
+              ],
+              2
+            ],
+            [
+              [
+                "checks",
+                0,
+                "amount_minor"
+              ],
+              70000
+            ],
+            [
+              [
+                "listing_status"
+              ],
+              "closed"
+            ]
+          ]
+        },
+        {
+          "as": "b1",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "winner"
+              ],
+              "${prop2}"
+            ],
+            [
+              [
+                "record",
+                "awarded"
+              ],
+              true
+            ],
+            [
+              [
+                "record",
+                "object"
+              ],
+              "mechanism-result"
+            ],
+            [
+              [
+                "record",
+                "node"
+              ],
+              "${node}"
+            ]
+          ]
+        },
+        {
+          "as": "stranger",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "expect": "forbidden"
+        }
+      ]
+    },
+    {
+      "id": "the-award-scope-covers-nothing-else",
+      "rule": "§6.3",
+      "title": "An agent that holds mechanism:award and not proposal:accept cannot accept on a listing without a mechanism",
+      "steps": [
+        {
+          "as": "owner",
+          "send": "listing.publish",
+          "body": {
+            "revision": 1,
+            "side": "request",
+            "category": "service",
+            "title": "No auction",
+            "units_total": 1,
+            "valid_until": "${in:2d}"
+          },
+          "save": {
+            "listing": "listing_id",
+            "listing_hash": "listing_hash"
+          }
+        },
+        {
+          "as": "b1",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms"
+                ],
+                {
+                  "$use": "template",
+                  "$set": [
+                    [
+                      [
+                        "provider"
+                      ],
+                      "${did:b1}"
+                    ],
+                    [
+                      [
+                        "obligations",
+                        1,
+                        "amount_minor"
+                      ],
+                      500
+                    ]
+                  ]
+                }
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "awarder",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "expect": "scope_missing"
+        },
+        {
+          "as": "owner",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          }
+        }
+      ]
+    }
+  ]
+}

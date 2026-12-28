@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/settlement.schema.json",
+  "title": "OMPP 0.1 settlement record for one pay obligation, signed by the node that ran the rail adapter",
+  "type": "object",
+  "required": [
+    "ompp",
+    "object",
+    "node",
+    "contract_id",
+    "obligation",
+    "instruction",
+    "terms_hash",
+    "amount",
+    "payer",
+    "payee",
+    "rail",
+    "simulated",
+    "reference",
+    "status",
+    "at",
+    "sig"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ompp": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/version"
+    },
+    "object": {
+      "const": "settlement"
+    },
+    "node": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "contract_id": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+    },
+    "obligation": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation_id"
+    },
+    "instruction": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+    },
+    "terms_hash": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+    },
+    "amount": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/money"
+    },
+    "payer": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "payee": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "rail": {
+      "type": "string"
+    },
+    "simulated": {
+      "type": "boolean"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "settled",
+        "failed"
+      ]
+    },
+    "at": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+    },
+    "sig": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/sig"
+    },
+    "provider_receipt": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/provider-receipt.schema.json"
+    }
+  }
+}

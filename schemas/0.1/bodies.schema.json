@@ -1,0 +1,653 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/bodies.schema.json",
+  "title": "OMPP 0.1 message bodies, one definition per message type",
+  "$defs": {
+    "participant.register": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "kind": {
+          "enum": [
+            "person",
+            "organization"
+          ]
+        },
+        "accepts_inquiries": {
+          "type": "boolean"
+        }
+      }
+    },
+    "listing.publish": {
+      "type": "object",
+      "required": [
+        "revision",
+        "side",
+        "category",
+        "title",
+        "units_total",
+        "valid_until"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "side": {
+          "enum": [
+            "offer",
+            "request"
+          ]
+        },
+        "category": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/category"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "price": {
+          "type": "object",
+          "required": [
+            "currency",
+            "amount_minor",
+            "kind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "amount_minor": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+            },
+            "kind": {
+              "enum": [
+                "fixed",
+                "asking",
+                "ceiling"
+              ]
+            },
+            "per": {
+              "enum": [
+                "unit",
+                "total"
+              ]
+            }
+          }
+        },
+        "units_total": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "region": {
+          "type": "object",
+          "required": [
+            "country"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "country": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "area": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        },
+        "valid_until": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+        },
+        "profiles": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/profiles"
+        },
+        "critical": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/critical"
+        },
+        "links": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/links"
+        },
+        "private_commitment": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "visibility": {
+          "enum": [
+            "public",
+            "addressed"
+          ]
+        }
+      }
+    },
+    "listing.private": {
+      "title": "Private section of a listing. Not a message body: it travels as sidecar.private next to listing.publish and is bound by private_commitment.",
+      "type": "object",
+      "required": [
+        "salt"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "salt": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22,86}$"
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "documents": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/document"
+          }
+        }
+      }
+    },
+    "listing.withdraw": {
+      "type": "object",
+      "required": [
+        "listing_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "blob.put": {
+      "type": "object",
+      "required": [
+        "hash",
+        "size",
+        "media_type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "size": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        },
+        "media_type": {
+          "type": "string",
+          "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "access.request": {
+      "type": "object",
+      "required": [
+        "listing_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
+    "access.grant": {
+      "type": "object",
+      "required": [
+        "listing_id",
+        "grantee"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "grantee": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+        }
+      }
+    },
+    "access.revoke": {
+      "type": "object",
+      "required": [
+        "listing_id",
+        "grantee"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "grantee": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+        }
+      }
+    },
+    "proposal.submit": {
+      "type": "object",
+      "required": [
+        "seq",
+        "supersedes",
+        "terms",
+        "valid_until"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "listing_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "thread_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+            }
+          ]
+        },
+        "terms": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json"
+        },
+        "valid_until": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+        }
+      }
+    },
+    "proposal.withdraw": {
+      "type": "object",
+      "required": [
+        "thread_id",
+        "proposal_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "thread_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "proposal_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        }
+      }
+    },
+    "proposal.decline": {
+      "type": "object",
+      "required": [
+        "thread_id",
+        "proposal_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "thread_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "proposal_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
+    "proposal.accept": {
+      "type": "object",
+      "required": [
+        "thread_id",
+        "proposal_hash",
+        "terms_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "thread_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "proposal_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "terms_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        }
+      }
+    },
+    "contract.cancel": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "terms_hash",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "terms_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        }
+      }
+    },
+    "contract.notice": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "obligation": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation_id"
+        },
+        "delivery_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/evidence_item"
+          }
+        }
+      }
+    },
+    "delivery.submit": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "obligation",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/evidence_item"
+          }
+        },
+        "statement": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "profiles": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/profiles"
+        },
+        "obligation": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation_id"
+        }
+      }
+    },
+    "delivery.accept": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "delivery_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "delivery_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
+    },
+    "delivery.reject": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "delivery_hash",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "delivery_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
+    },
+    "delivery.lapse": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "delivery_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "delivery_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        }
+      }
+    },
+    "settlement.instruct": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "obligation",
+        "amount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "amount": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/money"
+        },
+        "obligation": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation_id"
+        }
+      }
+    },
+    "mandate.revoke": {
+      "type": "object",
+      "required": [
+        "mandate_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mandate_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        }
+      }
+    },
+    "query": {
+      "type": "object",
+      "required": [
+        "q"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "q": {
+          "enum": [
+            "whoami",
+            "inquiries.list",
+            "listings.mine",
+            "listings.addressed",
+            "listing.private",
+            "access.list",
+            "threads.list",
+            "thread.get",
+            "contracts.list",
+            "contract.get",
+            "events.list",
+            "blob.get",
+            "relay.status",
+            "mandate.usage",
+            "peers.list",
+            "mechanism.result"
+          ]
+        },
+        "params": {
+          "type": "object"
+        }
+      }
+    },
+    "inquiry.send": {
+      "type": "object",
+      "required": [
+        "recipient",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "recipient": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "in_reply_to": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "listing": {
+          "type": "object",
+          "required": [
+            "host",
+            "listing_id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "host": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+            },
+            "listing_id": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https?://[\\x21-\\x7e]{1,300}$"
+            }
+          }
+        },
+        "claim": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/credential_claim"
+        },
+        "about": {
+          "title": "What a request is about: one revision of one thing, in the parties' own names. It makes the inquiry a request.",
+          "type": "object",
+          "required": [
+            "artifact",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "scope": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "artifact": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "hash": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+            }
+          }
+        },
+        "outcome": {
+          "enum": [
+            "declined",
+            "resolved"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/evidence_item"
+          }
+        }
+      }
+    }
+  }
+}

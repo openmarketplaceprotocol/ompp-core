@@ -1,0 +1,13 @@
+{
+  "id": "https://openmarketplaceprotocol.org/profiles/goods/0.1",
+  "name": "goods",
+  "version": "0.1",
+  "title": "Tangible goods, including manufactured components with lead time and technical specifications",
+  "kind": "domain",
+  "status": "draft",
+  "parts": [
+    "listing",
+    "terms"
+  ],
+  "rules": []
+}

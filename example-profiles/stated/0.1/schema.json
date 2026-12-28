@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/example-profiles/stated/0.1",
+  "title": "Example profile with rules (schema)",
+  "$defs": {
+    "terms": {
+      "type": "object",
+      "required": [
+        "statement_obligation",
+        "documents"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "statement_obligation": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+        },
+        "documents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "hash"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "hash": {
+                "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+              }
+            }
+          }
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "required": [
+        "statement"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "statement": {
+          "type": "object",
+          "required": [
+            "documents",
+            "finding"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "documents": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+              }
+            },
+            "finding": {
+              "enum": [
+                "as-described",
+                "not-as-described"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          }
+        }
+      }
+    }
+  }
+}

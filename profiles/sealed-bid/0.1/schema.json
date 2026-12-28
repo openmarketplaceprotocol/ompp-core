@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/profiles/sealed-bid/0.1",
+  "title": "Sealed-bid auction (schema)",
+  "$defs": {
+    "listing": {
+      "type": "object",
+      "required": [
+        "closes_at",
+        "award_by",
+        "price_obligation",
+        "template"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "closes_at": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+        },
+        "award_by": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+        },
+        "price_obligation": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation_id"
+        },
+        "reserve_minor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "template": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

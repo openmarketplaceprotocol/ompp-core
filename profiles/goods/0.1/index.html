@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile goods/0.1 – Open Marketplace Protocol</title>
+<meta name="description" content="Tangible goods, including manufactured components with lead time and technical specifications">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="icon" href="../../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../../index.html"><img src="../../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../../spec/0.1/">Specification</a></li><li><a href="../../../schemas/0.1/">Schemas</a></li><li><a href="../../" aria-current="page">Profiles</a></li><li><a href="../../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1 id="profile-goods01">Profile goods/0.1</h1>
+<p><strong>Identifier:</strong> <code>https://openmarketplaceprotocol.org/profiles/goods/0.1</code> · <strong>Kind:</strong> domain · <strong>Rules:</strong> none · <strong>Status:</strong> draft</p>
+<p>Vocabulary for tangible goods, including manufactured components. A node can offer it without
+any code.</p>
+<h2 id="listing">Listing</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>condition</code> (required)</td>
+<td><code>new</code>, <code>used</code> or <code>refurbished</code></td>
+</tr>
+<tr>
+<td><code>brand</code>, <code>manufacturer</code>, <code>sku</code>, <code>gtin</code></td>
+<td>Identification</td>
+</tr>
+<tr>
+<td><code>shipping_methods</code>, <code>ships_from</code></td>
+<td><code>shipping</code> and/or <code>pickup</code>; ISO country code</td>
+</tr>
+<tr>
+<td><code>lead_time_days</code></td>
+<td>Whole days from order to dispatch</td>
+</tr>
+<tr>
+<td><code>specs</code></td>
+<td>Technical properties as <code>{ name, value, unit? }</code>. Values are text, so that no fractional number enters signed data</td>
+</tr>
+<tr>
+<td><code>declared_standards</code></td>
+<td>Standards the seller declares conformity with</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="terms">Terms</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shipping_included</code></td>
+<td>Whether the amounts of the contract include shipping</td>
+</tr>
+<tr>
+<td><code>return_days</code></td>
+<td>Whole days within which the seller says it takes the goods back</td>
+</tr>
+<tr>
+<td><code>lead_time_days</code></td>
+<td>Whole days from order to dispatch, as agreed for this order</td>
+</tr>
+</tbody>
+</table></div>
+<p>All three are optional, and none of them is an obligation. What is delivered and what is paid
+is said by the obligations of the terms (specification §8.5), as in every contract. An order
+for two beams, with the profile data next to it:</p>
+<pre><code class="language-json">&quot;units&quot;: 2,
+&quot;obligations&quot;: [
+  { &quot;id&quot;: &quot;beams&quot;, &quot;kind&quot;: &quot;deliver&quot;, &quot;debtor&quot;: &quot;provider&quot;, &quot;what&quot;: &quot;2 steel beams HEB 200, 3200 mm, shipped to the buyer&quot;, &quot;due&quot;: { &quot;by&quot;: &quot;2027-02-01T00:00:00Z&quot; } },
+  { &quot;id&quot;: &quot;payment&quot;, &quot;kind&quot;: &quot;pay&quot;, &quot;debtor&quot;: &quot;customer&quot;, &quot;amount_minor&quot;: 77000, &quot;after&quot;: [&quot;beams&quot;] }
+],
+&quot;cancellation&quot;: { &quot;by&quot;: &quot;either&quot; },
+&quot;profiles&quot;: { &quot;https://openmarketplaceprotocol.org/profiles/goods/0.1&quot;: { &quot;shipping_included&quot;: true, &quot;lead_time_days&quot;: 6, &quot;return_days&quot;: 14 } }
+</code></pre>
+<p>How the goods reach the buyer is part of <code>what</code>; when they are due is the <code>due</code> of the
+delivery. Payment before dispatch is a payment without <code>after</code> and a delivery after it. Units
+of the listing are counted by core from <code>units</code>, not by this profile.</p>
+<h2 id="what-it-does-not-say">What it does not say</h2>
+<p>Specifications and standards are the seller's own declarations. Nothing in this profile or in
+a node verifies them. <code>return_days</code> and <code>lead_time_days</code> are statements of the parties as
+well: no state of a contract changes because such a period passes, and a return is not a
+message of the protocol. Parties who agree on one record it as an amendment, for example a
+payment owed by the provider (specification §9.8).</p>
+<h2 id="files">Files</h2>
+<p>Served here unchanged, from <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/tree/7484cfdee50aa71e274cf5fd3e7c58452afb524a/profiles/goods/0.1">the repository</a>.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it is</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="profile.json">profile.json</a></td><td>Manifest: identifier, kind, parts, declared rules</td><td class="num">317</td><td><code class="hash">3c7aed72502e5a70942bfd31185777110bacd88ab60b30c5dd44af816f0d3996</code></td></tr><tr><td><a href="schema.json">schema.json</a></td><td>JSON Schema of the profile's data</td><td class="num">2,678</td><td><code class="hash">80b040b9a777ef9eb2fc7dc564194cdc62efd1329c2c8ce74fceef4a3bd2d622</code></td></tr><tr><td><a href="cases.json">cases.json</a></td><td>Conformance cases (6)</td><td class="num">4,875</td><td><code class="hash">e264cd2fcf2086ed4a40ee91fddba89b99c1a4bcb7476bea98f0f0378417d319</code></td></tr><tr><td><a href="README.md">README.md</a></td><td>The text below, as its authors wrote it (Markdown)</td><td class="num">2,480</td><td><code class="hash">c7c06a5c43cd2930d804f121f1c4c8294a5a1e5126188ab69a63c849a0969bd5</code></td></tr></tbody></table></div></main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

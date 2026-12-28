@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profiles and the core – Open Marketplace Protocol</title>
+<meta name="description" content="What a profile package may rely on in the reference node, and how a node is told of a profile.">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../index.html"><img src="../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../spec/0.1/">Specification</a></li><li><a href="../../schemas/0.1/">Schemas</a></li><li><a href="../../profiles/">Profiles</a></li><li><a href="../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1 id="profiles-and-the-core-the-interface-between-them">Profiles and the core: the interface between them</h1>
+<p>The core holds no profile and knows none by name. A profile is a package of its own, with its
+own version, and a node offers the profiles its operator names. This page says what such a
+package consists of, what it may rely on in the core, and how a node is told of it.</p>
+<p>There are two things, and they are of different kinds:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>What it is</th>
+<th>Who has to agree on it</th>
+<th>Where it is defined</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A profile</strong></td>
+<td>A directory: manifest, schema, normative text, conformance cases</td>
+<td>Every host that offers it, whatever software it runs</td>
+<td><a href="../../spec/0.1/#10-profiles">Specification §10</a></td>
+</tr>
+<tr>
+<td><strong>Rule code</strong></td>
+<td>A module with the code of a profile's rules, for <em>this</em> node</td>
+<td>Nobody but this node and whoever wrote the module</td>
+<td>This page: the interface <code>ompp-rules/1</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The first is protocol. The second is how the reference node is extended, and no other
+implementation has to have anything like it.</p>
+<h2 id="the-data-nothing-new-in-a-message">The data: nothing new in a message</h2>
+<p>A profile's data travels where the specification has always put it: under the profile's
+identifier in <code>profiles</code>, in a listing, in terms and in a delivery, and the identifier is
+named in <code>critical</code> where the message must not be taken by a node that does not know the
+profile (§10.2). There is no second place and no other mechanism.</p>
+<p>What the core checks about <code>profiles</code>, on every node and whatever it offers: that it is an
+object whose keys are URIs and whose values are objects, and that every entry of <code>critical</code>
+is a key of it. What a value <em>contains</em> is checked only by a node that offers that profile:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>The node</th>
+<th>Data of the profile</th>
+<th>Named in <code>critical</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>offers the profile</td>
+<td>Validated against the profile's schema; its rules apply</td>
+<td>The same</td>
+</tr>
+<tr>
+<td>does not offer it</td>
+<td>Carried unchanged, not looked at</td>
+<td>The message is refused: <code>unsupported_critical_profile</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>So a field a profile adds is never refused by a node that does not know the profile, and
+never taken unchecked by one that does.</p>
+<h2 id="telling-a-node-which-profiles-to-offer">Telling a node which profiles to offer</h2>
+<p>A node started with nothing said about profiles offers none. Its operator names:</p>
+<pre><code class="language-bash"># --profile-dir: a directory of profiles, &lt;name&gt;/&lt;version&gt;/profile.json ...
+# --rules:       a file with rule code, for the profiles that declare rules
+ompp-node --name &quot;My market&quot; --port 4101 --data .data/mine \
+          --profile-dir /path/to/profiles \
+          --rules /path/to/rules.js
+</code></pre>
+<p><code>ompp-node</code> is the command of the installed package; in a checkout it is <code>node src/node/cli.js</code>.
+In a program the same is <code>OmppNode.open({ ..., profileDirs: [...], rules: [omppRules, ...] })</code>.
+Both can be given several times.</p>
+<ul>
+<li>A profile whose manifest declares <strong>no rules</strong> is offered once its directory is named. No
+code is involved.</li>
+<li>A profile that declares <strong>rules</strong> is offered only if rule code was handed over that lists
+exactly the rules the manifest declares. Otherwise the node leaves the profile out, says so
+in its log, and behaves towards it like any node that does not offer it.</li>
+<li>A profile that restricts another one (§10.4) is offered only together with its base.</li>
+<li>What a node offers is in its descriptor (<code>/.well-known/ompp</code>, member <code>profiles</code>).</li>
+<li>A node that stops offering a profile keeps everything it has recorded. Where a listing names
+the profile as critical, nothing is proposed or accepted under it any more; where the terms
+of a contract do, no delivery is recorded under them; both until the node offers the profile
+again (§10.2, §10.7). Rules that cannot be asked are never skipped in silence.</li>
+</ul>
+<p><strong>Rule code runs inside the node, with everything the node can do.</strong> It is not sandboxed. It
+is loaded from the files the operator names when the node starts, and from nowhere else:
+nothing in a message, a listing, a profile directory or a peer's answer can make a node load
+or run code. Name only code you would run as the node itself.</p>
+<h2 id="rule-code-ompp-rules1">Rule code: <code>ompp-rules/1</code></h2>
+<p>A module of rule code exports one object:</p>
+<pre><code class="language-js">import { fail, parseTime } from 'ompp-core/rules';
+
+export const omppRules = {
+  interface: 'ompp-rules/1',
+  profiles: {
+    'https://example.org/profiles/my-profile/1.0': {
+      rules: ['R1', 'R2'],              // exactly the rule ids the manifest declares
+      onProposal({ terms, data }) { /* fail(code, message, details) to refuse */ },
+      onDelivery({ obligation, termsData, data }) { /* ... */ },
+    },
+  },
+};
+</code></pre>
+<p>A node refuses to start with a module that names another interface than its own, that lists a
+profile twice, or that has a member the interface does not name: a hook under a name the node
+never calls would be a rule that is silently not applied.</p>
+<p>What a rule module may import is the entry <code>ompp-core/rules</code> of the package, and nothing else
+of the core: not a path into it. It gives:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RULE_INTERFACE</code>, <code>HOOKS</code></td>
+<td>The name of this interface and the names of the hooks below</td>
+</tr>
+<tr>
+<td><code>fail(code, message, details?)</code></td>
+<td>Refuse the message with an error code of the specification (§11). It throws</td>
+</tr>
+<tr>
+<td><code>parseTime(text)</code></td>
+<td>A time of the specification as milliseconds</td>
+</tr>
+<tr>
+<td><code>canonicalize(value)</code>, <code>hashOf(value)</code></td>
+<td>Canonical form and hash, as the specification defines them (§3)</td>
+</tr>
+<tr>
+<td><code>allocate(total, weights)</code>, <code>convert(amount, num, den)</code></td>
+<td>Exact arithmetic on amounts</td>
+</tr>
+<tr>
+<td><code>profileId(name, version)</code></td>
+<td>An identifier in the namespace of the profiles this project maintains</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="hooks">Hooks</h3>
+<p>Every hook is optional. A hook refuses by calling <code>fail</code>; it never changes anything. Two of
+them can return <strong>checks</strong>, which the node records with the proposal or the acceptance (§10.3).
+<code>data</code> is the profile's own data in the place the hook is about; for a profile that restricts
+another one, it is the data of its base.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>Called on</th>
+<th>Arguments</th>
+<th>May return</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>onProposal</code></td>
+<td><code>proposal.submit</code> whose terms carry the profile</td>
+<td><code>terms</code>, <code>data</code>, <code>listing</code>, <code>contract</code> (set for an amendment proposal), <code>ctx</code>, <code>now</code>, <code>engine</code></td>
+<td>checks</td>
+</tr>
+<tr>
+<td><code>onDelivery</code></td>
+<td><code>delivery.submit</code> under a contract whose terms carry the profile</td>
+<td><code>contract</code>, <code>obligation</code>, <code>termsData</code>, <code>data</code> (the delivery's data, or <code>undefined</code>), <code>ctx</code>, <code>engine</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>onListing</code></td>
+<td><code>listing.publish</code> that carries the profile</td>
+<td><code>body</code>, <code>data</code>, <code>existing</code> (the listing as it was, for a revision), <code>ctx</code>, <code>now</code>, <code>engine</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>onBid</code></td>
+<td><code>proposal.submit</code> on a listing that carries the profile, and on contracts formed from it</td>
+<td><code>listing</code>, <code>data</code>, <code>thread</code>, <code>terms</code>, <code>body</code>, <code>contract</code>, <code>ctx</code>, <code>now</code>, <code>engine</code></td>
+<td>checks</td>
+</tr>
+<tr>
+<td><code>onAward</code></td>
+<td><code>proposal.accept</code> of a proposal for a new contract on such a listing</td>
+<td><code>listing</code>, <code>data</code>, <code>thread</code>, <code>proposal</code>, <code>ctx</code>, <code>now</code>, <code>engine</code></td>
+<td>checks</td>
+</tr>
+<tr>
+<td><code>onRetract</code></td>
+<td><code>proposal.withdraw</code> and <code>proposal.decline</code> on such a listing</td>
+<td><code>listing</code>, <code>data</code>, <code>thread</code>, <code>proposal</code>, <code>kind</code> (<code>&quot;withdraw&quot;</code> or <code>&quot;decline&quot;</code>), <code>ctx</code>, <code>now</code>, <code>engine</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>sealedUntil</code></td>
+<td>Whenever somebody reads a thread of such a listing, or sends a message about it</td>
+<td><code>listing</code>, <code>data</code>, <code>thread</code>, <code>reader</code>, <code>now</code>, <code>engine</code></td>
+<td>A time until which <code>reader</code> must not read, or <code>null</code></td>
+</tr>
+<tr>
+<td><code>result</code></td>
+<td>The query <code>mechanism.result</code></td>
+<td><code>listing</code>, <code>data</code>, <code>ctx</code>, <code>now</code>, <code>engine</code></td>
+<td>The members of the result the profile defines (§10.7)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last six are for profiles on a listing, which in practice means mechanisms (§10.7). A
+profile that sets <code>decides: true</code> says that its rules alone determine which proposal can be
+accepted; an agent that holds only the scope <code>mechanism:award</code> can then accept it (§6.3).</p>
+<h3 id="what-a-hook-may-read">What a hook may read</h3>
+<p><code>ctx</code> is who sent the message: <code>ctx.principal</code> (the party), <code>ctx.signer</code> (the key that
+signed), <code>ctx.viaMandate</code>. <code>now</code> is the node's time in milliseconds. <code>engine</code> is the node's
+state machine, and of it a rule may <strong>read</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engine.node</code></td>
+<td>The DID of this node</td>
+</tr>
+<tr>
+<td><code>engine.policies</code></td>
+<td>The node's policies, as its descriptor states them</td>
+</tr>
+<tr>
+<td><code>engine.state.threads</code>, <code>engine.state.contracts</code>, <code>engine.state.listings</code></td>
+<td>The record as the node holds it: maps by identifier</td>
+</tr>
+<tr>
+<td><code>engine.checkTerms(terms, open)</code></td>
+<td>Whether these could be the terms of a proposal at all, for a rule that has to judge terms nobody has sent yet. It throws like <code>fail</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The records a hook is handed, and the ones in those maps, are the node's own. Of them a rule
+may rely on these members, which this interface names; every other member can change:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Members</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A listing (<code>listing</code>, <code>existing</code>)</td>
+<td><code>id</code>, <code>owner</code>, <code>hash</code> and <code>body</code> of its present revision (the body of the <code>listing.publish</code>, with its <code>profiles</code>), <code>status</code> (<code>open</code>, <code>closed</code> or <code>withdrawn</code>)</td>
+</tr>
+<tr>
+<td>A thread (<code>thread</code>)</td>
+<td><code>id</code>, <code>listing_id</code>, <code>owner</code> (of the listing), <code>counterparty</code> (who answered it), <code>proposals</code> in the order they were recorded</td>
+</tr>
+<tr>
+<td>A proposal (<code>proposal</code>, an entry of <code>thread.proposals</code>)</td>
+<td><code>hash</code>, <code>status</code> (<code>live</code>, <code>accepted</code>, or how it ended), <code>at</code>, <code>ended_at</code> once it has ended, <code>recorded_seq</code>, <code>cited.hash</code> (the revision of the listing it was made on), <code>envelope</code> (the message as it was sent: its <code>body.terms</code> are the terms)</td>
+</tr>
+<tr>
+<td>A contract (<code>contract</code>)</td>
+<td><code>id</code>, <code>listing_id</code>, <code>provider</code>, <code>customer</code>, <code>status</code>, <code>terms</code>, <code>obligations</code>; an obligation has <code>id</code> and <code>deliveries</code>, a delivery <code>hash</code> and <code>envelope</code></td>
+</tr>
+<tr>
+<td><code>obligation</code> (of <code>onDelivery</code>)</td>
+<td>The entry of <code>contract.obligations</code> the delivery is for</td>
+</tr>
+</tbody>
+</table></div>
+<p>A rule must not write to any of it, must not keep state of its own, and must not do anything
+that takes time or reaches outside the process: a node replays its record when it starts, and
+rules are not asked again then. What a rule decided is in the record as the receipt of the
+message it let through.</p>
+<p>Everything else of <code>engine</code>, and every file of the core that is not the entry named above, is
+not part of this interface and can change without the interface getting a new name.</p>
+<h2 id="versions">Versions</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Version</th>
+<th>Changes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The protocol</td>
+<td><code>0.1</code> (<code>ompp</code> in every message)</td>
+<td>The specification changes what a message means</td>
+</tr>
+<tr>
+<td>A profile</td>
+<td>Its own, in its identifier</td>
+<td>Its maintainer publishes a new one. Old contracts keep the version they name</td>
+</tr>
+<tr>
+<td>The rule interface</td>
+<td><code>ompp-rules/1</code></td>
+<td>A hook, an argument or an export named on this page is removed or changes meaning. Adding one does not change it</td>
+</tr>
+<tr>
+<td>The package <code>ompp-core</code></td>
+<td>In <code>package.json</code></td>
+<td>With every release</td>
+</tr>
+</tbody>
+</table></div>
+<p>A package of profiles says which core it was written against by depending on <code>ompp-core</code> in a
+range of versions, and its rule code says which interface it was written for. The second is
+what a node checks.</p>
+<p>The core is on no registry. To install it as a package, run <code>npm pack</code> in its source: that
+writes the package file <code>ompp-core-&lt;version&gt;.tgz</code>, which <code>npm install</code> takes. The package file
+is not the source archive of a release (a <code>.tar.gz</code> of the repository): the source archive is
+unpacked first, and <code>npm pack</code> is run in what comes out.</p>
+<h2 id="an-example-to-copy">An example to copy</h2>
+<p><a href="../../example-profiles/">spec/example-profiles/</a> has four invented profiles that
+between them use every part of this page, with the code of their rules in
+<a href="https://github.com/openmarketplaceprotocol/ompp-core/blob/47d9159a265c260e6c2097b722c8f2be4e5678c8/spec/example-profiles/rules.js">rules.js</a>, written exactly as code outside this
+repository is. The tests of this repository run a node with them; nothing else here depends
+on them, and no node offers them unless it is told to.</p>
+</main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,85 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1",
+  "note": "Conformance cases for real-estate/0.1. Synthetic listing. A reservation under this profile is not a lease and not a deed; the only rail is simulated and moves no money.",
+  "requires": { "profiles": ["https://openmarketplaceprotocol.org/profiles/real-estate/0.1"] },
+  "actors": { "landlord": {}, "applicant": {} },
+  "define": {
+    "P": "https://openmarketplaceprotocol.org/profiles/real-estate/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "listing": {
+      "revision": 1, "side": "offer", "category": "real-estate.rental", "title": "2-room flat (synthetic)",
+      "units_total": 1, "valid_until": "${in:30d}",
+      "price": { "currency": "EUR", "amount_minor": 30000, "kind": "fixed" },
+      "profiles": { "${P}": { "transaction": "rent", "property_type": "apartment", "living_area_m2": 54, "rooms": "2.5", "monthly_cold_rent_minor": 78000 } },
+      "critical": ["${P}"]
+    },
+    "application": {
+      "listing_id": "${flat}", "listing_hash": "${flat_hash}", "seq": 1, "supersedes": null, "valid_until": "${in:3d}",
+      "terms": {
+        "provider": "${did:landlord}", "customer": "${did:applicant}", "title": "Reservation", "units": 1, "currency": "EUR", "rail": "${rail}",
+        "obligations": [
+          { "id": "hold", "kind": "deliver", "debtor": "provider", "what": "The flat is held for the applicant until the agreed day; confirmation in writing", "due": { "by": "${in:14d}" } },
+          { "id": "fee", "kind": "pay", "debtor": "customer", "amount_minor": 30000, "what": "reservation fee", "after": ["hold"] }
+        ],
+        "cancellation": { "by": "either" },
+        "profiles": { "${P}": { "agreement": "reservation", "not_a_lease_or_deed": true } },
+        "critical": ["${P}"]
+      }
+    }
+  },
+  "setup": [
+    { "as": "landlord", "send": "participant.register", "body": {} },
+    { "as": "applicant", "send": "participant.register", "body": {} },
+    { "as": "landlord", "send": "listing.publish", "body": "${listing}", "save": { "flat": "listing_id", "flat_hash": "listing_hash" } }
+  ],
+  "cases": [
+    {
+      "id": "reservation-is-recorded",
+      "title": "A reservation that says it is not a lease is recorded, and the contract formed from it says so about itself",
+      "steps": [
+        { "as": "applicant", "send": "proposal.submit", "body": "${application}", "save": { "thread": "thread_id", "offer": "proposal_hash", "terms_hash": "terms_hash" } },
+        { "as": "landlord", "send": "proposal.accept", "body": { "thread_id": "${thread}", "proposal_hash": "${offer}", "terms_hash": "${terms_hash}" }, "save": { "contract": "contract_id" } },
+        { "as": "applicant", "query": "contract.get", "params": { "contract_id": "${contract}" }, "check": [
+          [["terms", "profiles", "${P}"], { "agreement": "reservation", "not_a_lease_or_deed": true }],
+          [["status"], "active"]
+        ] }
+      ]
+    },
+    {
+      "id": "disclaimer-is-mandatory",
+      "title": "Terms without the not-a-lease-or-deed constant are refused",
+      "steps": [
+        { "as": "applicant", "send": "proposal.submit", "body": { "$use": "application", "$unset": [["terms", "profiles", "${P}", "not_a_lease_or_deed"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "disclaimer-cannot-be-false",
+      "title": "The constant cannot be set to false",
+      "steps": [
+        { "as": "applicant", "send": "proposal.submit", "body": { "$use": "application", "$set": [[["terms", "profiles", "${P}", "not_a_lease_or_deed"], false]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "a-lease-cannot-be-expressed",
+      "title": "An agreement called a lease is not part of the vocabulary",
+      "steps": [
+        { "as": "applicant", "send": "proposal.submit", "body": { "$use": "application", "$set": [[["terms", "profiles", "${P}", "agreement"], "lease"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "unknown-transaction",
+      "title": "A listing with a transaction other than rent or sale is refused",
+      "steps": [
+        { "as": "landlord", "send": "listing.publish", "body": { "$use": "listing", "$set": [[["profiles", "${P}", "transaction"], "swap"]] }, "expect": "schema_invalid" }
+      ]
+    },
+    {
+      "id": "rooms-are-a-string-in-half-steps",
+      "title": "Rooms are written as text in half steps, never as a fraction",
+      "steps": [
+        { "as": "landlord", "send": "listing.publish", "body": { "$use": "listing", "$set": [[["profiles", "${P}", "rooms"], "2.25"]] }, "expect": "schema_invalid" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/profiles/professional-review/0.1",
+  "title": "OMPP profile professional-review/0.1 (schema). Normative text: README.md next to this file.",
+  "$defs": {
+    "listing": {
+      "type": "object",
+      "required": [
+        "review_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "review_kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subject_title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subject_revision": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "jurisdiction": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    },
+    "terms": {
+      "type": "object",
+      "required": [
+        "subject",
+        "statement_obligation",
+        "review_scope",
+        "responsibility",
+        "credential_claim"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "type": "object",
+          "required": [
+            "title",
+            "revision",
+            "documents"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "documents": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "object",
+                "required": [
+                  "hash",
+                  "title"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "required": [
+                "host",
+                "contract_id",
+                "delivery_hash"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "host": {
+                  "type": "string",
+                  "pattern": "^did:key:z6Mk[1-9A-HJ-NP-Za-km-z]{44}$"
+                },
+                "contract_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{7,63}$"
+                },
+                "delivery_hash": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "statement_obligation": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+        },
+        "review_scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "responsibility": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "credential_claim": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/credential_claim"
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "required": [
+        "attestation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "attestation": {
+          "type": "object",
+          "required": [
+            "subject_documents",
+            "result",
+            "statement"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "subject_documents": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "result": {
+              "enum": [
+                "no-objections",
+                "objections",
+                "not-reviewable"
+              ]
+            },
+            "statement": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8000
+            },
+            "conditions": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

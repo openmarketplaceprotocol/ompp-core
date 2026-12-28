@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile professional-review/0.1 – Open Marketplace Protocol</title>
+<meta name="description" content="A named professional reviews exact document revisions and signs a statement about them with their own key">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="icon" href="../../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../../index.html"><img src="../../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../../../spec/0.1/">Specification</a></li><li><a href="../../../schemas/0.1/">Schemas</a></li><li><a href="../../" aria-current="page">Profiles</a></li><li><a href="../../../spec/0.1/conformance/">Conformance</a></li><li><a href="../../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1 id="profile-professional-review01">Profile professional-review/0.1</h1>
+<p><strong>Identifier:</strong> <code>https://openmarketplaceprotocol.org/profiles/professional-review/0.1</code> · <strong>Kind:</strong> domain · <strong>Rules:</strong> R1–R7 · <strong>Status:</strong> draft</p>
+<p>For work in which a named professional examines exact revisions of documents and states a
+result about them. A node may offer this profile only if it implements all seven rules.</p>
+<h2 id="listing">Listing</h2>
+<p><code>review_kind</code> (required), <code>subject_title</code>, <code>subject_revision</code>, <code>jurisdiction</code>.</p>
+<h2 id="terms">Terms</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>subject.title</code>, <code>subject.revision</code></td>
+<td>What is reviewed</td>
+</tr>
+<tr>
+<td><code>subject.documents</code></td>
+<td>Non-empty list of <code>{ hash, title }</code>. The hashes define the subject exactly</td>
+</tr>
+<tr>
+<td><code>subject.source</code></td>
+<td>Optional <code>{ host, contract_id, delivery_hash }</code>: the contract and delivery the documents come from</td>
+</tr>
+<tr>
+<td><code>statement_obligation</code></td>
+<td>The id of the obligation that is the review statement: a delivery owed by the provider (R6)</td>
+</tr>
+<tr>
+<td><code>review_scope</code>, <code>excluded</code></td>
+<td>What is and is not examined</td>
+</tr>
+<tr>
+<td><code>responsibility</code></td>
+<td>The provider's own words on what they answer for</td>
+</tr>
+<tr>
+<td><code>credential_claim</code></td>
+<td>The shared shape from the core schemas; <code>verification</code> can only be <code>self-asserted</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>All but <code>subject.source</code> and <code>excluded</code> are required. What the provider delivers and what the
+customer pays is said by the obligations of the terms (specification §8.5), as in every
+contract. This profile adds one thing to them: it names the obligation that is the statement.</p>
+<pre><code class="language-json">&quot;obligations&quot;: [
+  { &quot;id&quot;: &quot;report&quot;, &quot;kind&quot;: &quot;deliver&quot;, &quot;debtor&quot;: &quot;provider&quot;, &quot;what&quot;: &quot;Interim report: questions and first findings&quot; },
+  { &quot;id&quot;: &quot;statement&quot;, &quot;kind&quot;: &quot;deliver&quot;, &quot;debtor&quot;: &quot;provider&quot;, &quot;what&quot;: &quot;Signed review statement on the concept, revision A&quot;, &quot;review_days&quot;: 14 },
+  { &quot;id&quot;: &quot;fee&quot;, &quot;kind&quot;: &quot;pay&quot;, &quot;debtor&quot;: &quot;customer&quot;, &quot;amount_minor&quot;: 80000, &quot;after&quot;: [&quot;statement&quot;] }
+],
+&quot;cancellation&quot;: { &quot;by&quot;: &quot;either&quot; },
+&quot;profiles&quot;: { &quot;https://openmarketplaceprotocol.org/profiles/professional-review/0.1&quot;: {
+  &quot;subject&quot;: {
+    &quot;title&quot;: &quot;Concept&quot;, &quot;revision&quot;: &quot;A&quot;,
+    &quot;documents&quot;: [{ &quot;hash&quot;: &quot;sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0&quot;, &quot;title&quot;: &quot;Concept rev A&quot; }]
+  },
+  &quot;statement_obligation&quot;: &quot;statement&quot;,
+  &quot;review_scope&quot;: [&quot;Plausibility of the concept&quot;],
+  &quot;responsibility&quot;: &quot;Covers exactly the listed document hash.&quot;,
+  &quot;credential_claim&quot;: { &quot;title&quot;: &quot;Engineer (synthetic persona)&quot;, &quot;verification&quot;: &quot;self-asserted&quot; }
+} },
+&quot;critical&quot;: [&quot;https://openmarketplaceprotocol.org/profiles/professional-review/0.1&quot;]
+</code></pre>
+<h2 id="delivery">Delivery</h2>
+<p><code>attestation</code>: <code>subject_documents</code> (hashes), <code>result</code> (<code>no-objections</code>, <code>objections</code>,
+<code>not-reviewable</code>), <code>statement</code>, optional <code>conditions</code>.</p>
+<p>Only the delivery for the statement obligation carries this part, and it must carry it (R7):</p>
+<pre><code class="language-json">{
+  &quot;contract_id&quot;: &quot;ctr_1ab39b55ec4e855558ec0246&quot;, &quot;obligation&quot;: &quot;statement&quot;,
+  &quot;evidence&quot;: [{ &quot;kind&quot;: &quot;attestation&quot;, &quot;title&quot;: &quot;Review statement, revision A&quot; }],
+  &quot;profiles&quot;: { &quot;https://openmarketplaceprotocol.org/profiles/professional-review/0.1&quot;: { &quot;attestation&quot;: {
+    &quot;subject_documents&quot;: [&quot;sha256:60dbe1e66e4c1c7e971b57a6f1cea08580c649a9d0c63b0121106be5ef11a4b0&quot;],
+    &quot;result&quot;: &quot;no-objections&quot;,
+    &quot;statement&quot;: &quot;SYNTHETIC statement. Not a real review.&quot;
+  } } }
+}
+</code></pre>
+<p>Every other delivery under the contract, such as the interim report above, a handover of
+documents or a statement of account, is an ordinary delivery: it carries no attestation, and
+an agent with the scope <code>delivery:submit</code> can send it.</p>
+<h2 id="rules">Rules</h2>
+<p>Rules R1–R3 and R6 apply to <code>proposal.submit</code>. R1–R3 apply when <code>subject.source</code> is present
+and <code>source.host</code> is the processing node; they apply to amendment proposals as well. R6
+applies to proposals for a new contract.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Requirement</th>
+<th>Refused with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R1 consent</strong></td>
+<td>The review's customer is a party to the source contract. A contract that does not exist gets the same answer</td>
+<td><code>forbidden</code></td>
+</tr>
+<tr>
+<td><strong>R2 subject</strong></td>
+<td>The source contract has a delivery with <code>delivery_hash</code>, on any of its obligations, and every subject document is among that delivery's evidence</td>
+<td><code>subject_mismatch</code></td>
+</tr>
+<tr>
+<td><strong>R3 independence</strong></td>
+<td>The review's provider is not the party that made the source delivery</td>
+<td><code>conflict_of_interest</code></td>
+</tr>
+<tr>
+<td><strong>R6 statement obligation</strong></td>
+<td><code>statement_obligation</code> is the id of an obligation of the terms, of kind <code>deliver</code>, whose debtor is the provider</td>
+<td><code>terms_invalid</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>R3 always records the check <code>independence</code> on the proposal and on the contract revision it
+becomes: <code>verified</code> when R1–R3 held; <code>unverified-remote</code> when the source is on another host,
+which this host cannot check; <code>not-claimed</code> when no source is named. A reader MUST NOT treat
+anything but <code>verified</code> as verified.</p>
+<p>Rules R4, R5 and R7 apply to <code>delivery.submit</code> on a contract whose terms use this profile.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Requirement</th>
+<th>Refused with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R7 where the statement is</strong></td>
+<td>A delivery for the statement obligation carries the delivery part with the attestation. A delivery for any other obligation carries none</td>
+<td><code>schema_invalid</code></td>
+</tr>
+<tr>
+<td><strong>R4 own key</strong></td>
+<td>The delivery for the statement obligation is signed by the provider's own key. Sent under a mandate it is refused, whatever scopes the mandate has</td>
+<td><code>principal_required</code></td>
+</tr>
+<tr>
+<td><strong>R5 exact subject</strong></td>
+<td>In that delivery, the set of <code>attestation.subject_documents</code> equals the set of subject document hashes in the contract. Order is irrelevant</td>
+<td><code>subject_mismatch</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The profiles of a contract and their data cannot be changed by an amendment (specification
+§9.8): the subject, the scope and the obligation that is the statement stay what the contract
+said when it was formed. An amendment can add or remove ordinary deliveries and payments
+around it.</p>
+<h2 id="what-a-statement-is-and-is-not">What a statement is and is not</h2>
+<p>A statement that passes R4 and R5 is provably the provider's, about provably these bytes. A
+changed document has another hash and is not covered. The statement is not a stamp, seal or
+certificate under any professional regulation. The profile gives no assurance that the
+provider holds any licence: <code>credential_claim</code> is the provider's own assertion, and nobody
+verifies it. No node, agent or user interface may generate such a statement, and none may
+describe a contract as &quot;reviewed&quot; on any other basis than this signed message.</p>
+<p>That the customer accepts the delivery (<code>delivery.accept</code>), or that it counts as accepted
+because an agreed review period lapsed (<code>delivery.lapse</code>, specification §9.5), says nothing
+about whether the review is professionally correct. Neither does the settlement of the fee.
+Nothing in this profile claims that a review meets the requirements of any law.</p>
+<h2 id="files">Files</h2>
+<p>Served here unchanged, from <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/tree/7484cfdee50aa71e274cf5fd3e7c58452afb524a/profiles/professional-review/0.1">the repository</a>.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it is</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="profile.json">profile.json</a></td><td>Manifest: identifier, kind, parts, declared rules</td><td class="num">1,981</td><td><code class="hash">dfada63d7591fc990ba8e026b37255d66fa27236c307c78b830b05a5482a2c8e</code></td></tr><tr><td><a href="schema.json">schema.json</a></td><td>JSON Schema of the profile's data</td><td class="num">5,171</td><td><code class="hash">d150ce07904fdab3a12b14e42096438f967d11e1dd28c5467cc725dc2bf3f2b7</code></td></tr><tr><td><a href="cases.json">cases.json</a></td><td>Conformance cases (18)</td><td class="num">16,448</td><td><code class="hash">5cb074c17e7a220c3257f808694890a23dbdd376107fcac31601622fe4a07bbe</code></td></tr><tr><td><a href="README.md">README.md</a></td><td>The text below, as its authors wrote it (Markdown)</td><td class="num">6,598</td><td><code class="hash">4127a59612eaea1c7a565004a35517dc5fe2aa433bda1cbf9a9e861794b00562</code></td></tr></tbody></table></div></main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

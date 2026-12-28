@@ -1,0 +1,2742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specification 0.1 – Open Marketplace Protocol</title>
+<meta name="description" content="The Open Marketplace Protocol, version 0.1: the specification, with its OpenAPI description and test vectors.">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../index.html"><img src="../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="./" aria-current="page">Specification</a></li><li><a href="../../schemas/0.1/">Schemas</a></li><li><a href="../../profiles/">Profiles</a></li><li><a href="conformance/">Conformance</a></li><li><a href="../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame with-toc">
+<nav class="toc" aria-label="Contents"><h2>Contents</h2><ol><li><a href="#1-model">1. Model</a></li><li><a href="#2-identity">2. Identity</a></li><li><a href="#3-canonical-form-and-hashes">3. Canonical form and hashes</a></li><li><a href="#4-signed-objects">4. Signed objects</a></li><li><a href="#5-messages">5. Messages</a></li><li><a href="#6-mandates">6. Mandates</a></li><li><a href="#7-listings">7. Listings</a></li><li><a href="#8-negotiation">8. Negotiation</a></li><li><a href="#9-contracts">9. Contracts</a></li><li><a href="#10-profiles">10. Profiles</a></li><li><a href="#11-receipts-and-errors">11. Receipts and errors</a></li><li><a href="#12-schemas">12. Schemas</a></li><li><a href="#13-http-binding">13. HTTP binding</a></li><li><a href="#14-federation">14. Federation</a></li><li><a href="#15-durability">15. Durability</a></li><li><a href="#16-security-and-privacy-considerations">16. Security and privacy considerations</a></li><li><a href="#17-versioning-and-extension-boundaries">17. Versioning and extension boundaries</a></li><li><a href="#18-conformance">18. Conformance</a></li><li><a href="#appendix-a-derived-identifiers">Appendix A. Derived identifiers</a></li><li><a href="#appendix-b-one-exchange-end-to-end">Appendix B. One exchange, end to end</a></li></ol></nav><main id="main">
+<p class="identifier">Identifier: <code>https://openmarketplaceprotocol.org/spec/0.1</code></p>
+<p>This page is the specification as it stands in the repository, set as a web page. The JSON Schemas it calls normative are <a href="../../schemas/0.1/">here, by their identifiers</a>; the conformance cases are <a href="conformance/">here</a>.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it is</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="ompp-0.1.md">ompp-0.1.md</a></td><td>This specification, as its authors wrote it (Markdown)</td><td class="num">110,002</td><td><code class="hash">f3aaabf38fc97d17ace57642bc5121f03da2c2441a1acde4287e529f422c47a8</code></td></tr><tr><td><a href="openapi.json">openapi.json</a></td><td>The HTTP binding (OpenAPI)</td><td class="num">17,066</td><td><code class="hash">2cd511958e8c4fe8d890f46070ece523b3bf88468e7d71b68712601ca5fb62a1</code></td></tr><tr><td><a href="test-vectors/vectors.json">vectors.json</a></td><td>Test vectors: canonical forms, keys, signed objects, one whole exchange</td><td class="num">63,040</td><td><code class="hash">a5b8552f924e44f901c4d87b6f01c0bc6b87611a1cdd360566b47afd162cada1</code></td></tr><tr><td><a href="test-vectors/schema-corpus.json">schema-corpus.json</a></td><td>Documents with the verdict every schema must give them</td><td class="num">542,934</td><td><code class="hash">00f028d7bed3cc651d989c8c34c2eeec65c055cc283b8cabc1530f3acd826c63</code></td></tr></tbody></table></div>
+<hr>
+<h1 id="open-marketplace-protocol-ompp-version-01">Open Marketplace Protocol (OMPP), version 0.1</h1>
+<p><strong>Status:</strong> draft, implemented by the reference node in this repository and exercised by its
+test suite and by an independent client (<code>conformance/wire_client.py</code>).
+<strong>Licence:</strong> MIT. <strong>Wire version string:</strong> <code>0.1</code>. <strong>Date:</strong> 2026-12-23.</p>
+<p>The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in RFC 2119.</p>
+<p>This document is the source of truth. The JSON Schemas in <code>spec/schemas/</code> are normative for
+the shape of data, and the schema of a profile for the shape of that profile's data; where
+prose and schema disagree, that is a defect to report. <code>spec/openapi.json</code> describes the HTTP
+binding. <code>spec/test-vectors/</code> holds vectors any implementation can check itself against.</p>
+<h2 id="1-model">1. Model</h2>
+<p>OMPP lets independent <strong>nodes</strong> host <strong>listings</strong>, and lets <strong>participants</strong> negotiate, contract,
+deliver and settle on them with signed messages. Nothing is shared between nodes except what
+they publish.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Node</strong></td>
+<td>A server with its own key and its own durable state. A marketplace.</td>
+</tr>
+<tr>
+<td><strong>Host</strong></td>
+<td>The node a listing was published to. It alone decides every state change of that listing and of the negotiations and contracts that derive from it.</td>
+</tr>
+<tr>
+<td><strong>Participant</strong></td>
+<td>Whoever holds a key. A person, an organisation, or software.</td>
+</tr>
+<tr>
+<td><strong>Principal</strong></td>
+<td>The participant on whose behalf a message is sent, and who is bound by it.</td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>A key that acts for a principal under a <strong>mandate</strong> signed by that principal.</td>
+</tr>
+<tr>
+<td><strong>Listing</strong></td>
+<td>A statement of supply (<code>side: offer</code>) or demand (<code>side: request</code>): public, or addressed to named parties (§7.7).</td>
+</tr>
+<tr>
+<td><strong>Thread</strong></td>
+<td>The negotiation between a listing's owner and one counterparty.</td>
+</tr>
+<tr>
+<td><strong>Proposal</strong></td>
+<td>Complete terms put forward by one party in a thread, valid until a stated time.</td>
+</tr>
+<tr>
+<td><strong>Contract</strong></td>
+<td>The record formed when the other party accepts a proposal: terms plus both signed messages. Terms change only by an <strong>amendment</strong>, which is again a proposal that the other party accepts.</td>
+</tr>
+<tr>
+<td><strong>Obligation</strong></td>
+<td>One thing one party owes the other under a contract: a delivery or a payment. Its <strong>debtor</strong> owes it, the other party is its <strong>creditor</strong>.</td>
+</tr>
+<tr>
+<td><strong>Delivery</strong></td>
+<td>The debtor's signed statement that a deliver obligation is performed, with evidence.</td>
+</tr>
+<tr>
+<td><strong>Settlement</strong></td>
+<td>The outcome a payment rail reports for one pay obligation. v0.1 has one rail and it moves no money.</td>
+</tr>
+<tr>
+<td><strong>Inquiry</strong></td>
+<td>A signed question or answer between two parties that binds nobody (§7.8).</td>
+</tr>
+<tr>
+<td><strong>Notice</strong></td>
+<td>A signed statement one party puts on record about a contract. It changes nothing.</td>
+</tr>
+<tr>
+<td><strong>Receipt</strong></td>
+<td>A node's signed answer to one message.</td>
+</tr>
+<tr>
+<td><strong>Profile</strong></td>
+<td>A named, versioned extension that adds domain data and rules.</td>
+</tr>
+<tr>
+<td><strong>Relay</strong></td>
+<td>A node forwarding its own participant's message to the host.</td>
+</tr>
+<tr>
+<td><strong>Index</strong></td>
+<td>A node's verified copy of other nodes' public listings.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two parties of a contract are always called <strong>provider</strong> and <strong>customer</strong>, whatever the
+domain calls them: on an offer the listing's owner is the provider, on a request the owner is
+the customer. Who owes what is said by the obligations. Usually the provider delivers and the
+customer pays, but a customer can owe a delivery (documents, access) and a provider a payment
+(a deposit returned, a refund).</p>
+<h3 id="11-acknowledgements-that-must-not-be-confused">1.1 Acknowledgements that MUST NOT be confused</h3>
+<p>A message passing through the system collects several different acknowledgements. Each is a
+separate signed object, signed by a specific party, and means only what is stated here.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Acknowledgement</th>
+<th>Object</th>
+<th>Signed by</th>
+<th>Means</th>
+<th>Does not mean</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relay acknowledgement</td>
+<td><code>relay</code> member of an HTTP answer (unsigned)</td>
+<td>—</td>
+<td>A relay took the message, or handed it to the host</td>
+<td>That the host recorded it</td>
+</tr>
+<tr>
+<td><strong>Transport receipt</strong></td>
+<td>receipt, <code>status: recorded</code></td>
+<td>the host node</td>
+<td>The host validated the message and recorded it</td>
+<td>That any other party agreed to anything, or read it</td>
+</tr>
+<tr>
+<td><strong>Commercial acceptance</strong></td>
+<td>message <code>proposal.accept</code></td>
+<td>the accepting party</td>
+<td>That party agreed to exactly the cited terms, as a new contract or as an amendment of one</td>
+<td>That anything was delivered</td>
+</tr>
+<tr>
+<td><strong>Professional statement</strong></td>
+<td>message <code>delivery.submit</code> carrying a profile attestation</td>
+<td>the professional's own key</td>
+<td>The professional states a result about exactly the cited document hashes</td>
+<td>A licence, a seal under any professional regulation, or the creditor's acceptance</td>
+</tr>
+<tr>
+<td><strong>Deliverable acceptance</strong></td>
+<td>message <code>delivery.accept</code></td>
+<td>the creditor of the obligation</td>
+<td>The creditor treats exactly the cited delivery as performance of that obligation, so that what depends on it can proceed</td>
+<td>That the work is professionally correct, that money moved, or an acceptance in any particular legal sense: that is for the words of the terms</td>
+</tr>
+<tr>
+<td><strong>Acceptance by lapse</strong></td>
+<td>message <code>delivery.lapse</code></td>
+<td>the debtor who delivered</td>
+<td>The review period both parties agreed in the terms passed without the creditor accepting or rejecting</td>
+<td>That the creditor looked at the delivery or approved it</td>
+</tr>
+<tr>
+<td><strong>Inquiry</strong></td>
+<td>message <code>inquiry.send</code></td>
+<td>its sender</td>
+<td>The sender said or asked this</td>
+<td>An offer, an acceptance, or that the other party read it</td>
+</tr>
+<tr>
+<td><strong>Notice</strong></td>
+<td>message <code>contract.notice</code></td>
+<td>its sender</td>
+<td>The sender said this, and the host recorded it at that time</td>
+<td>That the other party read it or agrees, or that anything is defective, overdue or in dispute</td>
+</tr>
+</tbody>
+</table></div>
+<p>A further object, the <strong>settlement record</strong>, is signed by the host and reports what the rail
+did for one pay obligation. On a rail that pays out across countries and assets it carries a
+<strong>provider receipt</strong>, signed by the provider behind the rail (§9.6): the provider's word that
+it paid out, to whom, where and how much. It is not the payee's word that the money arrived,
+and a receipt marked <code>simulated</code> says that nothing was paid at all. A <strong>mechanism result</strong>
+(§10.7) is the host's statement of what a rule of a listing has come to; it is no acceptance
+and binds nobody. Implementations and user interfaces MUST NOT present a transport
+receipt, a relay acknowledgement, an inquiry, a notice, or the completion of any carrying protocol (an
+HTTP 200, an MCP tool result, an A2A task reaching a final state) as a commercial acceptance,
+a professional statement or a deliverable acceptance, and MUST show an acceptance by lapse as
+what it is. This is why the receipt status is called <code>recorded</code> and not &quot;accepted&quot;.</p>
+<h2 id="2-identity">2. Identity</h2>
+<p>A participant or node is identified by an Ed25519 public key written as a <code>did:key</code> identifier
+(W3C did:key method): <code>did:key:z</code> followed by the base58btc encoding of the two bytes <code>0xed 0x01</code> and the 32-byte public key. Such identifiers match
+<code>^did:key:z6Mk[1-9A-HJ-NP-Za-km-z]{44}$</code>.</p>
+<p>The identifier is the key. No registry, account or resolver is involved, and the same
+identifier is valid on every node. Consequences an implementer must accept in v0.1: a key
+cannot be rotated without changing identity, and a lost key cannot be recovered. Other DID
+methods are reserved for later versions; a v0.1 implementation MUST reject them.</p>
+<h2 id="3-canonical-form-and-hashes">3. Canonical form and hashes</h2>
+<p>Everything that is signed or hashed is first put into canonical form:</p>
+<ol>
+<li>The JSON Canonicalization Scheme of RFC 8785, with one restriction:</li>
+<li>numbers MUST be integers in the range −(2^53 − 1) … 2^53 − 1. A value containing any other
+number has no canonical form and MUST be rejected.</li>
+</ol>
+<p>Thus: object members sorted by key, compared as sequences of UTF-16 code units; no
+insignificant whitespace; strings serialised as ECMAScript <code>JSON.stringify</code> does (<code>\&quot;</code>, <code>\\</code>,
+<code>\b</code>, <code>\f</code>, <code>\n</code>, <code>\r</code>, <code>\t</code>, <code>\u00XX</code> in lower-case hex for other control characters, every
+other character literally); strings MUST NOT contain lone surrogates. The canonical form is
+encoded as UTF-8.</p>
+<p>Quantities that need fractions are carried as strings or scaled integers. <strong>Money</strong> is always
+<code>{ &quot;currency&quot;: &lt;ISO 4217 code&gt;, &quot;amount_minor&quot;: &lt;integer&gt; }</code> in the currency's minor unit.</p>
+<p>A <strong>hash</strong> is the lower-case hexadecimal SHA-256 of bytes, prefixed <code>sha256:</code>. The <strong>hash of a
+JSON value</strong> is the hash of its canonical form.</p>
+<h2 id="4-signed-objects">4. Signed objects</h2>
+<p>Six kinds of object are signed: <code>message</code>, <code>mandate</code>, <code>receipt</code>, <code>node</code>, <code>listing-status</code> and
+<code>settlement</code>. Every one of them has the members <code>&quot;ompp&quot;: &quot;0.1&quot;</code>, <code>&quot;object&quot;: &lt;kind&gt;</code> and</p>
+<pre><code class="language-json">&quot;sig&quot;: { &quot;alg&quot;: &quot;ed25519&quot;, &quot;value&quot;: &quot;&lt;base64url without padding, 64 bytes&gt;&quot; }
+</code></pre>
+<ul>
+<li><strong>Signing input:</strong> the canonical form of the object without its <code>sig</code> member.</li>
+<li><strong>Signature:</strong> Ed25519 (RFC 8032) over those bytes.</li>
+<li><strong>Content hash:</strong> the hash of the object without its <code>sig</code> member. Messages, mandates and
+terms are referred to by content hash everywhere in the protocol.</li>
+</ul>
+<p>Because <code>object</code> is inside the signed bytes, a signature made for one kind can never be
+presented as another kind. A verifier MUST check <code>object</code> against the kind it expects.</p>
+<h2 id="5-messages">5. Messages</h2>
+<h3 id="51-envelope">5.1 Envelope</h3>
+<p>Every state change and every private read is one message (<code>spec/schemas/envelope.schema.json</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Req.</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ompp</code></td>
+<td>yes</td>
+<td><code>&quot;0.1&quot;</code></td>
+</tr>
+<tr>
+<td><code>object</code></td>
+<td>yes</td>
+<td><code>&quot;message&quot;</code></td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td>yes</td>
+<td>Chosen by the sender, unique per sender. 8–64 characters of <code>A–Z a–z 0–9 _ . -</code>.</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>yes</td>
+<td>Message type (§5.4).</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td>yes</td>
+<td>DID of the key that signs.</td>
+</tr>
+<tr>
+<td><code>on_behalf_of</code></td>
+<td>with mandate</td>
+<td>DID of the principal, when <code>from</code> is an agent.</td>
+</tr>
+<tr>
+<td><code>mandate</code></td>
+<td>with agent</td>
+<td>The complete mandate (§6).</td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>yes</td>
+<td>DID of the node that must process the message.</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>expires_at</code></td>
+<td>yes</td>
+<td>UTC times, <code>YYYY-MM-DDThh:mm:ss[.sss]Z</code>; <code>expires_at</code> is later than <code>created_at</code> (<code>schema_invalid</code>).</td>
+</tr>
+<tr>
+<td><code>body</code></td>
+<td>yes</td>
+<td>Object; shape depends on <code>type</code> (<code>spec/schemas/bodies.schema.json</code>).</td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>yes</td>
+<td>Signature by <code>from</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <strong>principal</strong> of a message is <code>mandate.principal</code> if a mandate is present, else <code>from</code>.</p>
+<p>Every time in a message, including those inside the mandate and the body, MUST name a real
+instant not before 1970. Strings such as <code>2027-02-30T00:00:00Z</code> or <code>2027-13-01T00:00:00Z</code> have
+the right shape but name none; a node MUST reject the message (<code>schema_invalid</code>) and MUST NOT
+let a runtime library reinterpret them.</p>
+<h3 id="52-processing-order">5.2 Processing order</h3>
+<p>A node receiving a message addressed to it MUST apply these checks in this order and stop at
+the first failure. A rejected message MUST leave no trace in the node's state.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Check</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>ompp</code> is a version the node speaks</td>
+<td><code>unsupported_version</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Envelope matches the schema</td>
+<td><code>schema_invalid</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>type</code> is known</td>
+<td><code>unsupported_type</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>sig</code> verifies against <code>from</code></td>
+<td><code>bad_signature</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>If <code>on_behalf_of</code> differs from <code>from</code>, a mandate is present</td>
+<td><code>mandate_required</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Mandate: <code>agent</code> = <code>from</code>, <code>principal</code> = <code>on_behalf_of</code>, principal ≠ agent, mandate signature verifies against its principal</td>
+<td><code>mandate_invalid</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>aud</code> is this node (otherwise §14.4)</td>
+<td><code>wrong_audience</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Idempotency (§5.3)</td>
+<td><code>id_reuse_conflict</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Time: <code>created_at</code> ≤ now + 300 s; <code>expires_at</code> &gt; now; lifetime ≤ the node's <code>max_ttl_seconds</code></td>
+<td><code>clock_skew</code>, <code>message_expired</code>, <code>ttl_too_long</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Authorisation (§6.3)</td>
+<td><code>principal_required</code>, <code>mandate_expired</code>, <code>mandate_revoked</code>, <code>scope_missing</code>, <code>constraint_violation</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Body matches the schema for <code>type</code></td>
+<td><code>schema_invalid</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>The rules of §7–§10 for that type</td>
+<td>various</td>
+</tr>
+</tbody>
+</table></div>
+<p>Steps 1–6 depend on nothing but the message; a relay performs them too. Rules 6 to 8 of §6.3
+read the body and the state of the node; a host applies them within step 12. Among the rules
+of step 12 the order is fixed only where a section says so, as §9.1 does: a message that
+breaks several of them may get the error of any one.</p>
+<h3 id="53-idempotency-and-replay">5.3 Idempotency and replay</h3>
+<p>A node MUST remember every recorded message by the pair (<code>from</code>, <code>id</code>) together with its
+content hash and receipt.</p>
+<ul>
+<li>The same (<code>from</code>, <code>id</code>) with the <strong>same</strong> content hash: the node MUST return the stored
+receipt unchanged and MUST NOT process the message again. This holds even after
+<code>expires_at</code>. The HTTP binding marks such an answer with <code>&quot;duplicate&quot;: true</code>.</li>
+<li>The same (<code>from</code>, <code>id</code>) with a <strong>different</strong> content hash: <code>id_reuse_conflict</code>.</li>
+</ul>
+<p>A sender that got no answer simply sends the identical envelope again. Because <code>aud</code> is
+signed, a message recorded by one node cannot be processed by another.</p>
+<h3 id="54-message-types-and-required-scope">5.4 Message types and required scope</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Sender</th>
+<th>Scope an agent needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>participant.register</code></td>
+<td>anyone</td>
+<td>principal only</td>
+</tr>
+<tr>
+<td><code>listing.publish</code>, <code>listing.withdraw</code></td>
+<td>owner</td>
+<td><code>listing:write</code></td>
+</tr>
+<tr>
+<td><code>inquiry.send</code></td>
+<td>anyone</td>
+<td><code>inquiry:write</code></td>
+</tr>
+<tr>
+<td><code>blob.put</code></td>
+<td>registered participant or party to a thread</td>
+<td><code>listing:write</code> or <code>delivery:submit</code></td>
+</tr>
+<tr>
+<td><code>access.request</code></td>
+<td>anyone but the owner</td>
+<td><code>access:request</code></td>
+</tr>
+<tr>
+<td><code>access.grant</code>, <code>access.revoke</code></td>
+<td>owner</td>
+<td><code>access:grant</code></td>
+</tr>
+<tr>
+<td><code>proposal.submit</code></td>
+<td>a party</td>
+<td><code>proposal:write</code>; for an amendment also <code>contract:amend</code></td>
+</tr>
+<tr>
+<td><code>proposal.withdraw</code></td>
+<td>the proposal's author</td>
+<td><code>proposal:write</code></td>
+</tr>
+<tr>
+<td><code>proposal.decline</code></td>
+<td>the other party</td>
+<td><code>proposal:write</code></td>
+</tr>
+<tr>
+<td><code>proposal.accept</code></td>
+<td>the other party</td>
+<td><code>proposal:accept</code>, or <code>mechanism:award</code> for what a mechanism decides (§6.3 rule 10); for an amendment <code>proposal:accept</code> and <code>contract:amend</code></td>
+</tr>
+<tr>
+<td><code>contract.cancel</code></td>
+<td>a party the terms permit</td>
+<td><code>contract:cancel</code></td>
+</tr>
+<tr>
+<td><code>contract.notice</code></td>
+<td>either party</td>
+<td><code>contract:notice</code></td>
+</tr>
+<tr>
+<td><code>delivery.submit</code></td>
+<td>the debtor of the obligation</td>
+<td><code>delivery:submit</code></td>
+</tr>
+<tr>
+<td><code>delivery.lapse</code></td>
+<td>the debtor who delivered</td>
+<td><code>delivery:submit</code></td>
+</tr>
+<tr>
+<td><code>delivery.accept</code>, <code>delivery.reject</code></td>
+<td>the creditor of the obligation</td>
+<td><code>delivery:review</code></td>
+</tr>
+<tr>
+<td><code>settlement.instruct</code></td>
+<td>the debtor of the pay obligation</td>
+<td><code>settlement:instruct</code></td>
+</tr>
+<tr>
+<td><code>mandate.revoke</code></td>
+<td>principal</td>
+<td>principal only</td>
+</tr>
+<tr>
+<td><code>query</code></td>
+<td>anyone</td>
+<td><code>read</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>&quot;Principal only&quot; means the message MUST be signed by the principal's own key; with a mandate
+it is rejected with <code>principal_required</code>. An amendment that accepts deliveries (§9.8) is, for
+those deliveries, also the act of their creditor: whichever of the two messages is the
+creditor's needs <code>delivery:review</code> as well.</p>
+<h2 id="6-mandates">6. Mandates</h2>
+<h3 id="61-object">6.1 Object</h3>
+<p>A mandate (<code>spec/schemas/mandate.schema.json</code>) is signed by the principal:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>principal</code>, <code>agent</code></td>
+<td>DIDs.</td>
+</tr>
+<tr>
+<td><code>scopes</code></td>
+<td>Non-empty set from §5.4.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>Optional <code>{ currency, max_per_contract_minor, max_total_minor, max_unsecured_minor? }</code>. Without it the agent cannot commit money. <code>max_unsecured_minor</code>, when absent, is 0 (§6.2).</td>
+</tr>
+<tr>
+<td><code>constraints.nodes</code></td>
+<td>Optional list of node DIDs the mandate is valid at.</td>
+</tr>
+<tr>
+<td><code>constraints.categories</code></td>
+<td>Optional list; the listing's category must equal an entry or start with it followed by a dot.</td>
+</tr>
+<tr>
+<td><code>not_before</code>, <code>expires_at</code></td>
+<td>Validity window.</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>Free text for humans.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A mandate's identifier is its content hash. The agent sends the whole mandate inside every
+envelope; nodes store no mandates in advance.</p>
+<h3 id="62-spending-rules">6.2 Spending rules</h3>
+<p>Definitions, for terms <em>T</em> and a party <em>S</em> (provider or customer):</p>
+<ul>
+<li><strong>What S owes</strong> in <em>T</em>: the sum of <code>amount_minor</code>, or <code>up_to_minor</code>, over the pay
+obligations of <em>T</em> whose debtor is <em>S</em>.</li>
+<li>A pay obligation is <strong>unsecured</strong> unless its <code>after</code> names a deliver obligation owed by the
+other party. An unsecured payment is one the debtor would have to make before the other side
+has delivered anything for it.</li>
+<li><strong>Increases and decreases</strong> in what a party owes are the larger of the change in that sum and
+the change in its fixed amounts alone (<code>amount_minor</code>). Turning a ceiling into an amount
+makes it payable, turning an amount into a ceiling makes it unpayable; both count although
+the sum stays the same.</li>
+<li>The <strong>contribution</strong> of a contract to a mandate <em>M</em> whose principal is party <em>S</em> is the
+larger of (a) and (b), plus (c):
+(a) the increases in what <em>S</em> owes that <em>S</em> agreed to under <em>M</em>, summed over the contract's
+revisions, but not more than <em>S</em> owes under the current terms;
+(b) the sum of <em>S</em>'s pay obligations that were instructed under <em>M</em> and are settling or settled;
+(c) the decreases in what the other party owes that <em>S</em> agreed to under <em>M</em>, summed over
+the revisions.
+A cancelled contract contributes nothing.</li>
+<li>A live proposal <strong>reserves</strong> under the mandate it was submitted with: a proposal for a new
+contract what its author owes, an amendment proposal the amount by which its acceptance
+would raise the contract's contribution. It reserves as long as it could <strong>still</strong> be
+accepted, now or later: until its <code>valid_until</code>, the revocation of its mandate, the
+withdrawal of the listing, or, for an amendment, until it is stale (§9.8). A listing that is
+closed or expired can open again, and a withdrawn invitation can be renewed, so neither ends
+a reservation.</li>
+<li><strong>Committed</strong> under <em>M</em> is the sum of all contributions and reservations at this node.</li>
+</ul>
+<p>Checks. A failure is <code>budget_exceeded</code>; a sum that is not an exact integer fails.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message under mandate <em>M</em></th>
+<th>Checked when</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proposal.submit</code>, <code>proposal.accept</code> for a new contract</td>
+<td>the sender's principal owes <em>a</em> &gt; 0</td>
+<td><em>M</em> has <code>limits</code> in the currency of the terms; <em>a</em> ≤ <code>max_per_contract_minor</code>; committed + <em>a</em> ≤ <code>max_total_minor</code>; the unsecured part of <em>a</em> ≤ <code>max_unsecured_minor</code></td>
+</tr>
+<tr>
+<td><code>proposal.submit</code>, <code>proposal.accept</code> for an amendment</td>
+<td>the contribution would rise from <em>c</em> to <em>c′</em> &gt; <em>c</em></td>
+<td><code>limits</code> in the currency; <em>c′</em> ≤ <code>max_per_contract_minor</code>; committed − <em>c</em> + <em>c′</em> ≤ <code>max_total_minor</code></td>
+</tr>
+<tr>
+<td>the same</td>
+<td>the amendment adds an unsecured pay obligation of the principal</td>
+<td><code>limits</code> in the currency; <strong>all</strong> unsecured pay obligations of the principal in the amended terms, paid ones included, ≤ <code>max_unsecured_minor</code></td>
+</tr>
+<tr>
+<td><code>settlement.instruct</code></td>
+<td>counting this obligation as instructed under <em>M</em> would raise the contribution from <em>c</em> to <em>c′</em> &gt; <em>c</em></td>
+<td><code>limits</code> in the currency; <em>c′</em> ≤ <code>max_per_contract_minor</code>; committed − <em>c</em> + <em>c′</em> ≤ <code>max_total_minor</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>In every check a proposal that the message supersedes is left out of <em>committed</em>. A party
+that owes nothing and gives nothing up needs no limits: a selling agent needs only scopes.</p>
+<p>What this gives a principal: an agent cannot make it owe more than the limits, cannot release
+more than the limits on contracts the principal signed itself, cannot waive more of what the
+principal is owed than the limits, and, unless <code>max_unsecured_minor</code> says otherwise, cannot
+agree to pay before the other side has delivered, in one step or in several. What money cannot
+measure, such as giving up a delivery by amendment, is controlled by the scope
+<code>contract:amend</code>.</p>
+<p>A payment instruction and a live amendment proposal of the same agent on the same contract
+are held against the limits together: the check for <code>settlement.instruct</code> uses the larger of
+the contribution after the instruction and the contribution after the instruction <strong>and</strong> the
+amendment.</p>
+<p>The unsecured rule looks at the form of the terms, not at their worth: a payment that follows
+a delivery counts as secured however little that delivery is. The limits bound the amount;
+whether terms are worth agreeing to remains for the agent and its principal to judge.</p>
+<p>The total is enforced <strong>per node</strong>: a mandate valid at several nodes can commit up to its
+total at each of them. Principals SHOULD use <code>constraints.nodes</code> or separate mandates per
+node. (Cross-node budget is an open problem, §17.)</p>
+<h3 id="63-authorisation-of-a-message-sent-with-a-mandate">6.3 Authorisation of a message sent with a mandate</h3>
+<ol>
+<li>The type is not principal-only (<code>principal_required</code>).</li>
+<li><code>not_before</code> ≤ now &lt; <code>expires_at</code> (<code>mandate_expired</code>).</li>
+<li>The mandate has not been revoked at this node (<code>mandate_revoked</code>).</li>
+<li><code>scopes</code> contains the scope the type needs (<code>scope_missing</code>).</li>
+<li><code>constraints.nodes</code>, if present, contains this node (<code>constraint_violation</code>).</li>
+<li>For <code>listing.publish</code>, <code>proposal.submit</code> and <code>proposal.accept</code>, <code>constraints.categories</code>
+covers the listing's category (<code>constraint_violation</code>): for a revision the old and the new
+one, for an acceptance or an amendment that of the listing as the first proposal cited it.</li>
+<li>A <code>proposal.submit</code> MUST NOT have a <code>valid_until</code> later than the mandate's <code>expires_at</code>
+(<code>constraint_violation</code>).</li>
+<li>A proposal that amends a contract, and its acceptance, need the scope <code>contract:amend</code> in
+addition (<code>scope_missing</code>). Without it an agent can conclude new contracts but cannot touch
+existing ones.</li>
+<li>An agent whose own key is the other party of a thread or contract can do nothing there for
+its principal: not propose, accept, decline, withdraw, cancel, deliver, review, pay or send
+a notice (<code>conflict_of_interest</code>). Whoever collects bids for somebody must not award the
+work to itself. Nor can one key sign both sides of an agreement or of a delivery and its
+review, even with a mandate from each party. This stops the plain cases. An agent can use a
+second key, or decline the bids of others, and no host can see why; a principal who fears
+that keeps the scopes <code>proposal:write</code> and <code>proposal:accept</code>.</li>
+<li>A mandate with <code>mechanism:award</code> and without <code>proposal:accept</code> covers one thing: the
+acceptance of a proposal for a new contract on a listing whose mechanism profile decides
+which proposal can be accepted (§10.7). Everything else such an agent tries to accept is
+refused (<code>scope_missing</code>). It is the principal's standing order to award what the rule
+decides, within the limits of the mandate, and it gives the agent no choice.</li>
+</ol>
+<h3 id="64-revocation">6.4 Revocation</h3>
+<p><code>mandate.revoke { mandate_id }</code>, signed by the principal, takes effect at the node it is sent
+to and only for mandates of that principal. From then on messages under that mandate are
+rejected with <code>mandate_revoked</code>, and proposals submitted under it can no longer be accepted
+(<code>proposal_not_live</code>). Contracts and amendments already agreed stay valid. There is no network-wide
+revocation in v0.1; short validity windows are the safeguard.</p>
+<h2 id="7-listings">7. Listings</h2>
+<h3 id="71-listingpublish">7.1 <code>listing.publish</code></h3>
+<p>The principal MUST be registered at the node (<code>participant.register</code>), otherwise
+<code>registration_required</code>. The body:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Req.</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>listing_id</code></td>
+<td>for revisions</td>
+<td>Absent on first publication.</td>
+</tr>
+<tr>
+<td><code>revision</code></td>
+<td>yes</td>
+<td>1 on first publication; then exactly the current revision plus one (<code>revision_conflict</code>).</td>
+</tr>
+<tr>
+<td><code>side</code></td>
+<td>yes</td>
+<td><code>offer</code> (the owner is the provider) or <code>request</code> (the owner is the customer). Cannot change.</td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td>yes</td>
+<td>Lower-case tokens joined by <code>.</code> or <code>-</code>, for example <code>service.planning</code>. No registry; prefixes are matched at dots.</td>
+</tr>
+<tr>
+<td><code>title</code>, <code>summary</code></td>
+<td>title</td>
+<td>Public text.</td>
+</tr>
+<tr>
+<td><code>price</code></td>
+<td>no</td>
+<td><code>{ currency, amount_minor, kind, per? }</code>, <code>kind</code> one of <code>fixed</code>, <code>asking</code>, <code>ceiling</code>. An indication; only proposal terms bind. It includes taxes and charges; a listing that means something else says so in <code>summary</code>. If present, proposals MUST use its currency.</td>
+</tr>
+<tr>
+<td><code>units_total</code>, <code>unit</code></td>
+<td>units</td>
+<td>How many units can be contracted in total.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>no</td>
+<td><code>{ country, area? }</code>, deliberately coarse.</td>
+</tr>
+<tr>
+<td><code>valid_until</code></td>
+<td>yes</td>
+<td>After this time the listing counts as expired.</td>
+</tr>
+<tr>
+<td><code>profiles</code>, <code>critical</code></td>
+<td>no</td>
+<td>§10.</td>
+</tr>
+<tr>
+<td><code>links</code></td>
+<td>no</td>
+<td>§7.4.</td>
+</tr>
+<tr>
+<td><code>private_commitment</code></td>
+<td>no</td>
+<td>§7.3.</td>
+</tr>
+<tr>
+<td><code>visibility</code></td>
+<td>no</td>
+<td><code>public</code> (the default) or <code>addressed</code> (§7.7). Cannot change.</td>
+</tr>
+</tbody>
+</table></div>
+<p>On first publication the node assigns <code>listing_id = &quot;lst_&quot; +</code> the first 24 hexadecimal digits
+of the content hash of the publishing message. The content hash of the latest publishing
+message is the <strong>listing hash</strong>; it identifies the revision.</p>
+<p>Only the owner can revise (<code>forbidden</code>). A withdrawn listing cannot be revised, <code>side</code> and
+<code>visibility</code> cannot change, and <code>units_total</code> cannot go below the units already contracted
+(<code>invalid_state</code>).</p>
+<h3 id="72-status-and-units">7.2 Status and units</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>open</code></td>
+<td>Proposals and acceptances are possible.</td>
+</tr>
+<tr>
+<td><code>closed</code></td>
+<td>All units are contracted. Reopens if units return (a contract is cancelled, or an amendment lowers the units it holds) or <code>units_total</code> is raised.</td>
+</tr>
+<tr>
+<td><code>withdrawn</code></td>
+<td>Ended by <code>listing.withdraw</code>. Final.</td>
+</tr>
+<tr>
+<td><code>expired</code></td>
+<td><code>valid_until</code> has passed. Computed from the clock, not stored.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>units_available</code> = <code>units_total</code> − the units held by all contracts on the listing that are
+not cancelled. A contract holds the <code>units</code> of its current terms, which an amendment can lower.</p>
+<h3 id="73-private-section">7.3 Private section</h3>
+<p>Material that must not be public is never part of the signed listing. The owner builds a
+<strong>private section</strong> (<code>bodies.schema.json#/$defs/listing.private</code>): an object with a random
+<code>salt</code> (at least 16 bytes, base64url), optional <code>details</code>, optional <code>documents</code> (hash, title,
+media type, size), and any further members. The listing carries only
+<code>private_commitment</code> = the hash of that object. The section itself travels next to the
+message, outside the signed envelope (in the HTTP binding: <code>sidecar.private</code>).</p>
+<p>The node MUST verify that the section hashes to the commitment and MUST reject a mismatch, a
+commitment without section, or a section without commitment (<code>commitment_mismatch</code>). It then
+discloses the section only to the owner and to principals holding a grant (§7.5). A grantee
+MUST recompute the hash and compare it with the commitment in the owner-signed listing, which
+the host returns with the section (§13.3): the host cannot swap the content unnoticed.</p>
+<p>Because the published record is exactly the signed listing, nothing private can reach the feed
+or an index, however those are implemented.</p>
+<h3 id="74-links">7.4 Links</h3>
+<p><code>links</code> (in a listing or in terms) is a list of
+<code>{ &quot;rel&quot;: &lt;relation&gt;, &quot;target&quot;: { &quot;kind&quot;: &quot;contract&quot; | &quot;listing&quot;, &quot;host&quot;: &lt;DID&gt;, &quot;id&quot;: &lt;id&gt;, &quot;hash&quot;?: &lt;hash&gt; } }</code>.
+Relations defined here: <code>follow-up-of</code> (this work continues that contract) and <code>part-of</code>
+(this work is a package of that contract). Other relations use a URI-like name with a colon.</p>
+<p>For each link whose <code>target.host</code> is the processing node:</p>
+<ul>
+<li>kind <code>contract</code>: the principal MUST be a party to that contract. A contract that does not
+exist and a contract the principal is not party to get the same answer, <code>forbidden</code>. If
+<code>hash</code> is given it MUST equal the contract's terms hash (<code>terms_invalid</code>).</li>
+<li>kind <code>listing</code>: the listing MUST exist and be visible to the principal (<code>not_found</code>); a given <code>hash</code> MUST equal its current
+listing hash (<code>terms_invalid</code>).</li>
+</ul>
+<p>The node records the result per link in the listing status record as <code>verified</code>. A link to
+another node cannot be checked and is recorded as <code>unverified-remote</code>; a consumer MUST NOT
+treat it as verified.</p>
+<p>Links are how work composes: a planning contract, an independent review of its result, the
+execution, and the purchase of materials for it are four ordinary contracts between different
+pairs of parties, joined by links. There is no project object and no multi-party contract in
+v0.1 (§17).</p>
+<h3 id="75-documents-and-access">7.5 Documents and access</h3>
+<p><code>blob.put { hash, size, media_type, title? }</code> stores a document at the node; its bytes travel
+outside the envelope (<code>sidecar.content_b64</code>). The node MUST check length and hash
+(<code>blob_mismatch</code>) and its size limit (<code>too_large</code>). Only registered participants and parties
+to a thread on the node may store documents (<code>forbidden</code>).</p>
+<p>A principal may read a stored document (query <code>blob.get</code>) if and only if it</p>
+<ul>
+<li>stored it, or</li>
+<li>is a party to a contract in which a delivery or a notice cites its hash as stored evidence, or</li>
+<li>is a party to a thread or contract in which a proposal names it in <code>terms.documents</code>, or</li>
+<li>is a party to a contract whose record holds a private section that lists it (§9.2), if the
+listing's owner stored the document or was entitled to it, without that listing, when the
+first proposal was made, or</li>
+<li>owns, or holds a grant for, a listing whose private section lists its hash, <strong>and</strong> the
+listing's owner is itself entitled to the document under one of the rules above, or</li>
+<li>sent or received an inquiry that cites its hash as stored evidence (§7.8 rule 8).</li>
+</ul>
+<p>An evidence item with <code>stored: true</code>, and every entry of <code>terms.documents</code>, MUST cite a
+document stored at the host that the sender may read already (in an inquiry: §7.8 rule 8); otherwise the answer is <code>not_found</code>, the same as for a document that does not exist. Naming
+a hash, in a private section, a delivery or a notice, therefore never gives access to the
+document behind it and does not reveal whether the host stores it.</p>
+<p><code>title</code> and <code>media_type</code> are the words of whoever stored the document. If several parties
+stored the same bytes, a reader gets its own, otherwise those of the party through which it
+may read the document, and never those of an unrelated party.</p>
+<p><code>access.request { listing_id, note? }</code> tells the owner someone asks. <code>access.grant { listing_id, grantee }</code> and <code>access.revoke { listing_id, grantee }</code> are sent by the owner. A
+grant covers the private section of the listing and the documents it lists, for all revisions,
+until revoked.</p>
+<h3 id="76-listingwithdraw">7.6 <code>listing.withdraw</code></h3>
+<p>Owner only. Proposals on a withdrawn listing can no longer be accepted (<code>listing_closed</code>).
+Contracts already formed are unaffected.</p>
+<h3 id="77-addressed-listings">7.7 Addressed listings</h3>
+<p>A listing with <code>visibility: &quot;addressed&quot;</code> is for named parties only: a direct commission to one
+architect, a tender among five invited firms, an offer to one customer. Its owner names them
+with <code>access.grant</code> (§7.5). On an addressed listing a grant is the <strong>invitation</strong>: it lets the
+grantee see the listing, read its private section, and negotiate on it.</p>
+<ol>
+<li>An addressed listing MUST NOT appear in anything that is not addressed to one principal:
+not in public search, not under <code>GET /ompp/v0/listings/{id}</code> (404), not in the feed. An
+index MUST NOT take one from a peer's feed.</li>
+<li>To every principal other than the owner and the current grantees the host answers as if the
+listing did not exist: every message and every link that names it gets the answer for an
+unknown listing (<code>not_found</code>; queries <code>forbidden</code>).</li>
+<li>A grantee finds it with the query <code>listings.addressed</code> at the host, and the grant is an
+event for it. <strong>No node is told of an addressed listing by federation</strong>: a client asks the
+hosts it knows, for instance the peers of its home node (<code>peers.list</code>). A party on a
+marketplace the home node does not know has to be told where to look.</li>
+<li>The listing does not say who else was invited, and the host MUST NOT tell a grantee, not
+even how many there are. The owner and the host know.</li>
+<li><code>access.revoke</code> withdraws the invitation. The party can no longer see the listing, propose
+on it, or accept the owner's proposal for a new contract (<code>forbidden</code>). It keeps its thread
+with the proposals both sides made, but the thread no longer says anything about the
+listing: title, hash and status are <code>null</code>, and it is told of no further event of it. Contracts it already
+has are not affected (§9.8 applies to them unchanged). The owner can still accept a live
+proposal the party made while it was invited.</li>
+<li>Everything else is as for any listing: units, terms, mandates, profiles. A request
+addressed to one party is a direct commission, one addressed to several an invited tender.
+Nobody is obliged to answer, and an invitation binds nobody.</li>
+</ol>
+<p><code>access.request</code> is of no use here: whoever could send it has the grant already.</p>
+<h3 id="78-inquiries">7.8 Inquiries</h3>
+<p><code>inquiry.send { recipient, text, in_reply_to?, listing?, claim?, about?, outcome?, evidence? }</code>
+is a question or an answer between two parties: whether somebody is interested, what a thing
+would roughly cost, where a listing waits, whether something both work with can be clarified or
+changed. <strong>It binds nobody.</strong> No rule of this document depends on one, and an interface
+MUST NOT present one as an offer or an acceptance. What is to bind is a proposal.</p>
+<ol>
+<li>It is sent to a node where the recipient can be reached, usually the recipient's home node.
+The sender needs no account there and can post it directly (§14.3), so it reaches a party
+on a marketplace the sender's own does not know.</li>
+<li>The recipient MUST be registered there and take inquiries (<code>participant.register</code> with
+<code>accepts_inquiries: false</code> ends that; the default is <code>true</code>), or have written to the sender
+there before. Otherwise the answer is <code>not_found</code>, without saying which it was.</li>
+<li>A host limits how many a sender can send to one recipient without an answer
+(<code>max_unanswered_inquiries</code> in its descriptor, at least 1): <code>limit_exceeded</code>. The first
+outcome of each request (rule 7) was asked for and does not count.</li>
+<li>Only the two parties can read them (query <code>inquiries.list</code>); the event carries no text.</li>
+<li><code>listing: { host, listing_id, url? }</code> says where a listing waits, for instance one addressed
+to the recipient (§7.7) on a node the recipient's marketplace does not know. It is the
+sender's word. A <strong>node</strong> MUST NOT contact that address. A client contacts it only if its
+user or agent decides to, and checks that the node there has the key <code>host</code>.</li>
+<li><code>claim</code> is a self-asserted claim (§10.5). The signature proves that the sender holds the
+key. Whether the key belongs to a given person has to be known from elsewhere, for example
+from the place where that person publishes it.</li>
+<li><code>about: { scope?, artifact, revision, hash? }</code> makes the inquiry a <strong>request</strong> about one
+revision of one thing: <code>scope</code> (the shared work), <code>artifact</code> and <code>revision</code> are the names the
+parties use, <code>hash</code> is the content of exactly that revision. A host does not interpret or
+check them: the thing may be kept anywhere. The party asked answers with <code>in_reply_to</code>. It
+MAY state an <code>outcome</code>: <code>declined</code>, or <code>resolved</code>, where <code>evidence</code> can name what replaces
+the revision. An outcome MUST reply to a request of the <strong>other</strong> party (<code>invalid_state</code>),
+and a message carries <code>about</code> or <code>outcome</code>, not both (<code>schema_invalid</code>). A request is open
+until an outcome is stated; if there are several, the last one on record counts.</li>
+<li><code>evidence</code> has the shape it has in a notice (§9.9), without the kind <code>attestation</code>
+(<code>schema_invalid</code>): a professional statement is made in a delivery. <code>stored: true</code> lets the
+recipient read the document (§7.5), for good. The sender MUST be entitled to it without the
+help of a listing or of another inquiry (<code>not_found</code>), and an agent needs the scope
+<code>access:grant</code> as well (<code>scope_missing</code>). Who wants to be able to end the access grants it
+through a listing and names only the hash here.</li>
+<li>A request and its outcome change nothing else: no contract, obligation, price or date, no
+listing, no document. <code>resolved</code> is no delivery and accepts none. The parties need no contract
+with each other, and MAY have contracts with others at other hosts. If they agree that work,
+price or dates are to change, the parties to that contract sign an amendment (§9.8).</li>
+</ol>
+<p><strong>Asking one party directly</strong>, from a marketplace that does not know theirs: learn the key and
+node address from the party; send an inquiry to that node; on interest, publish an addressed
+listing at home, grant access, and name it in a second inquiry; the other side goes to that
+host directly and proposes, counters, or answers that it declines.</p>
+<h2 id="8-negotiation">8. Negotiation</h2>
+<h3 id="81-threads-and-chains">8.1 Threads and chains</h3>
+<p>There is exactly one thread per (listing, counterparty). Its identifier is <code>&quot;thr_&quot; +</code> the first
+24 hexadecimal digits of SHA-256 over the UTF-8 string <code>&lt;listing_id&gt;|&lt;counterparty DID&gt;</code>. A
+counterparty's first proposal opens it. The owner can only write into an existing thread and
+MUST name <code>thread_id</code>. Nobody else can read or write it (<code>forbidden</code>).</p>
+<p>Proposals form <strong>chains</strong>. A thread has one chain of proposals for new contracts. Every
+contract has its own chain of proposals that amend it (§9.8). <code>seq</code> and <code>supersedes</code> of a
+proposal refer to its own chain, and each chain has at most one live proposal. A change order
+on one contract therefore never displaces an offer for the next contract or a change order on
+another.</p>
+<h3 id="82-proposalsubmit">8.2 <code>proposal.submit</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>New contract</th>
+<th>Amendment</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>listing_id</code>, <code>listing_hash</code></td>
+<td>required</td>
+<td>absent</td>
+<td>The listing and the revision the sender has seen. A different current hash → <code>listing_revision_mismatch</code>.</td>
+</tr>
+<tr>
+<td><code>thread_id</code></td>
+<td>required for the owner</td>
+<td>absent</td>
+<td></td>
+</tr>
+<tr>
+<td><code>seq</code></td>
+<td>required</td>
+<td>required</td>
+<td>Number of proposals already in the chain plus one.</td>
+</tr>
+<tr>
+<td><code>supersedes</code></td>
+<td>required</td>
+<td>required</td>
+<td>Content hash of the current latest proposal in the chain, or <code>null</code> for the first.</td>
+</tr>
+<tr>
+<td><code>terms</code></td>
+<td>required</td>
+<td>required, with <code>terms.amends</code></td>
+<td>§8.4.</td>
+</tr>
+<tr>
+<td><code>valid_until</code></td>
+<td>required</td>
+<td>required</td>
+<td>The proposal binds its author until this time.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A body that has <code>terms.amends</code> together with <code>listing_id</code>, <code>listing_hash</code> or <code>thread_id</code>, or
+that has neither, is rejected with <code>schema_invalid</code>. The schema file alone does not express
+this rule.</p>
+<p>Rules for a proposal for a <strong>new contract</strong>:</p>
+<ol>
+<li>The listing is open (<code>listing_closed</code>, <code>listing_expired</code>).</li>
+<li><code>seq</code> and <code>supersedes</code> match the chain's current latest proposal (<code>sequence_conflict</code>).
+This is what makes a counter-offer safe: it replaces exactly the proposal its author saw.</li>
+<li><code>terms.provider</code> and <code>terms.customer</code> are the listing owner and the thread's counterparty,
+in the roles <code>side</code> implies (<code>terms_invalid</code>).</li>
+<li><code>terms.units</code> is at least 1 (<code>terms_invalid</code>) and not more than the units available
+(<code>insufficient_units</code>); <code>terms.currency</code> is the currency of the listing's price, if it has
+one (<code>terms_invalid</code>); <code>terms.rail</code> is one the node offers (<code>unsupported_rail</code>) and can do what the terms ask of it (<code>unsupported_payout</code>, §9.6).</li>
+<li><code>valid_until</code> is in the future (<code>proposal_expired</code>) and within the node's limit
+(<code>terms_invalid</code>).</li>
+<li>The obligations are well-formed (§8.5) and there is at least one (<code>terms_invalid</code>).</li>
+<li>Profiles (§10), links (§7.4), mandate rules (§6).</li>
+</ol>
+<p>The rules for an amendment proposal are in §9.8.</p>
+<p>The previous latest proposal of the chain, if live, becomes <code>superseded</code>. The new one is
+<code>live</code>. Its identifier is the content hash of its message. Either party may replace the live
+proposal: revising one's own or countering the other's is the same message.</p>
+<p>A proposal needs nobody's consent to be recorded. A host therefore limits the number of
+proposals one party can put into one chain (<code>max_proposals_per_chain</code> in its descriptor, at
+least 20); beyond it the answer is <code>limit_exceeded</code>. The other party's proposals do not count
+against it.</p>
+<h3 id="83-withdraw-decline">8.3 Withdraw, decline</h3>
+<p><code>proposal.withdraw { thread_id, proposal_hash }</code> by the author, <code>proposal.decline { thread_id, proposal_hash, reason? }</code> by the other party. Both require the cited proposal to
+be the latest of its chain (<code>proposal_stale</code>) and live (<code>proposal_not_live</code>), checked before
+who sends it. A proposal past its <code>valid_until</code> can still be withdrawn or declined.</p>
+<h3 id="84-terms">8.4 Terms</h3>
+<p><code>spec/schemas/terms.schema.json</code>. Terms are complete and self-contained: a contract is
+nothing but accepted terms.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Req.</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>provider</code>, <code>customer</code></td>
+<td>yes</td>
+<td>DIDs of the two parties.</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>yes</td>
+<td>What is contracted.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>yes</td>
+<td>Units of the listing this contract holds.</td>
+</tr>
+<tr>
+<td><code>currency</code></td>
+<td>yes</td>
+<td>ISO 4217 code of every amount in these terms.</td>
+</tr>
+<tr>
+<td><code>rail</code></td>
+<td>yes</td>
+<td>The settlement rail for every payment of the contract.</td>
+</tr>
+<tr>
+<td><code>obligations</code></td>
+<td>yes</td>
+<td>Who owes what, in which order (§8.5).</td>
+</tr>
+<tr>
+<td><code>cancellation</code></td>
+<td>yes</td>
+<td><code>{ by, until? }</code>: who may step back before anything is accepted or paid (§9.7). <code>by</code> is <code>none</code>, <code>either</code>, <code>provider</code> or <code>customer</code>. There is no default: every contract says it.</td>
+</tr>
+<tr>
+<td><code>amends</code></td>
+<td>in amendments only</td>
+<td><code>{ contract_id, terms_hash, accept_deliveries? }</code> (§9.8).</td>
+</tr>
+<tr>
+<td><code>payout</code></td>
+<td>no</td>
+<td><code>{ provider?, customer? }</code>, each <code>{ country, asset }</code>: where and in what that party is paid out, if not simply in <code>currency</code> (§9.6).</td>
+</tr>
+<tr>
+<td><code>documents</code></td>
+<td>no</td>
+<td>Documents that are part of what is agreed: drawings, a bill of quantities. Each <code>{ hash, title, media_type, size }</code>, stored at the host (§7.5); both parties can read them from the proposal on.</td>
+</tr>
+<tr>
+<td><code>profiles</code>, <code>critical</code>, <code>links</code>, <code>notes</code></td>
+<td>no</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>The <strong>terms hash</strong> is the hash of the <code>terms</code> value. There is no price member: what each
+party pays is the sum of its pay obligations, which a host shows as derived totals.</p>
+<h3 id="85-obligations">8.5 Obligations</h3>
+<p>An obligation is one thing one party owes the other.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>both</td>
+<td>1 to 32 characters of <code>a–z 0–9 _ -</code>, starting with a letter or digit. Unique in the contract for its whole life (§9.8).</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>both</td>
+<td><code>deliver</code> or <code>pay</code>.</td>
+</tr>
+<tr>
+<td><code>debtor</code></td>
+<td>both</td>
+<td><code>provider</code> or <code>customer</code>: who owes it. The other party is its <strong>creditor</strong>.</td>
+</tr>
+<tr>
+<td><code>what</code></td>
+<td>deliver: required; pay: optional</td>
+<td>What is to be delivered, or what the payment is for (&quot;deposit&quot;, &quot;second instalment&quot;, &quot;retention&quot;).</td>
+</tr>
+<tr>
+<td><code>amount_minor</code></td>
+<td>pay</td>
+<td>The amount, at least 1, in minor units of <code>terms.currency</code>. It is the full sum to be paid, taxes and charges included.</td>
+</tr>
+<tr>
+<td><code>up_to_minor</code></td>
+<td>pay, instead of <code>amount_minor</code></td>
+<td>A <strong>ceiling</strong>: the amount is not agreed yet and will not exceed this. A ceiling cannot be paid; it is billed against by amendment (§9.8).</td>
+</tr>
+<tr>
+<td><code>after</code></td>
+<td>both, optional</td>
+<td>Ids of obligations that must be accepted (deliveries) or settled (payments) before this one can be performed.</td>
+</tr>
+<tr>
+<td><code>due</code></td>
+<td>both, optional</td>
+<td><code>{ &quot;by&quot;: &lt;time&gt; }</code> or <code>{ &quot;within_days&quot;: &lt;n&gt; }</code>: when the parties agreed it is to be performed.</td>
+</tr>
+<tr>
+<td><code>review_days</code></td>
+<td>deliver, optional</td>
+<td>The creditor's period for reviewing a delivery (§9.5).</td>
+</tr>
+</tbody>
+</table></div>
+<p>The shapes above are schema (<code>schema_invalid</code>), including the limit of 200 obligations in one
+list. Beyond the schema (<code>terms_invalid</code>): ids are unique; every id in <code>after</code> names another
+obligation of the same terms; the <code>after</code> relation has no cycle; for each party the sum of
+what it owes fits in an exact integer. The order of the list carries no meaning.</p>
+<p><code>after</code> is the only member that affects what can happen. <code>due</code> is information for the
+parties: <code>by</code> is a date, <code>within_days</code> counts days of 86 400 seconds from the time the
+obligation became open (<code>open_since</code> in the contract record, §9.3). A reader computes the
+date; a host stores none. <strong>No state ever changes because a date passes.</strong></p>
+<p>The one-delivery, one-payment contract of most purchases is two entries:</p>
+<pre><code class="language-json">&quot;obligations&quot;: [
+  { &quot;id&quot;: &quot;work&quot;, &quot;kind&quot;: &quot;deliver&quot;, &quot;debtor&quot;: &quot;provider&quot;, &quot;what&quot;: &quot;Structural concept&quot; },
+  { &quot;id&quot;: &quot;payment&quot;, &quot;kind&quot;: &quot;pay&quot;, &quot;debtor&quot;: &quot;customer&quot;, &quot;amount_minor&quot;: 157500, &quot;after&quot;: [&quot;work&quot;] }
+]
+</code></pre>
+<p>Prepayment is a payment without <code>after</code> and a delivery <code>after</code> it. Instalments are several
+payments, each <code>after</code> its milestone. A retention is a payment with a later <code>due</code>. A deposit
+that comes back is a payment by the customer and a later payment by the provider.</p>
+<h2 id="9-contracts">9. Contracts</h2>
+<h3 id="91-proposalaccept">9.1 <code>proposal.accept</code></h3>
+<p>Body: <code>{ thread_id, proposal_hash, terms_hash }</code>. The acceptor states both hashes so that it
+is explicit which message and which terms it binds itself to. Because <code>amends</code> is part of the
+terms, the terms hash of an amendment differs from that of a new contract with otherwise equal
+terms: an acceptance can never land on the wrong kind.</p>
+<p>Checks for the acceptance of a proposal for a <strong>new contract</strong>, in order:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Rule</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Sender is a party of the thread</td>
+<td><code>forbidden</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>A proposal with that hash exists in the thread</td>
+<td><code>proposal_mismatch</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>It has not been accepted already</td>
+<td><code>already_accepted</code> (details name the contract)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>It is the latest proposal of its chain</td>
+<td><code>proposal_stale</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>It is live</td>
+<td><code>proposal_not_live</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Sender is not its author</td>
+<td><code>forbidden</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>terms_hash</code> equals the hash of its terms</td>
+<td><code>proposal_mismatch</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>now &lt; its <code>valid_until</code></td>
+<td><code>proposal_expired</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>The mandate it was submitted under has not been revoked</td>
+<td><code>proposal_not_live</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>The listing is open and, if addressed, still addressed to the sender</td>
+<td><code>listing_closed</code>, <code>listing_expired</code>, <code>forbidden</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Its units ≤ units available</td>
+<td><code>insufficient_units</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Mandate rules, including the spending rules of §6.2</td>
+<td>§6</td>
+</tr>
+</tbody>
+</table></div>
+<p>On success, atomically: the proposal becomes <code>accepted</code>; a contract is created with
+revision 1; the listing's available units are reduced, and the listing closes if none remain.
+The contract identifier is <code>&quot;ctr_&quot; +</code> the first 24 hexadecimal digits of the content hash of
+the accepting message. Rules 1–9 and 12 apply to the acceptance of an amendment as well; what
+replaces rules 10 and 11 is in §9.8.</p>
+<p>A node MUST process acceptances one at a time against its durable state. Two acceptances that
+cannot both hold are decided by arrival order; the later one fails with rule 3, 10 or 11.
+Together with §5.3 this gives: a retried acceptance never creates a second contract, and a
+listing never contracts more units than it has.</p>
+<h3 id="92-the-contract-record">9.2 The contract record</h3>
+<p>A contract (query <code>contract.get</code>, parties only) contains at least:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code>, <code>host</code>, <code>listing_id</code>, <code>thread_id</code>, <code>provider</code>, <code>customer</code></td>
+<td>Fixed for the life of the contract.</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>active</code>, <code>complete</code> or <code>cancelled</code> (§9.3).</td>
+</tr>
+<tr>
+<td><code>revision</code>, <code>terms</code>, <code>terms_hash</code></td>
+<td>The current revision.</td>
+</tr>
+<tr>
+<td><code>revisions</code></td>
+<td>Every revision in order: its number, terms hash, the proposing message, the accepting message, the checks profile rules recorded (§10.3), and when it was recorded.</td>
+</tr>
+<tr>
+<td><code>listing</code></td>
+<td>The listing as the first proposal cited it: <code>listing_hash</code>, <code>envelope</code> (the signed revision) and <code>private</code>, its private section if the counterparty could read it when that proposal was made, else <code>null</code>. Later revisions of the listing and withdrawn grants do not change it, and the documents it lists stay readable for both parties as §7.5 says.</td>
+</tr>
+<tr>
+<td><code>obligations</code></td>
+<td>Every obligation any revision has had, with its state, <code>open_since</code>, the revision that added it, its deliveries (message, state, review or lapse, the revision in force) and its settlement instruction and record.</td>
+</tr>
+<tr>
+<td><code>amendments</code></td>
+<td>The contract's chain of amendment proposals (§8.1, §9.8) in order, each with its message, author, status, terms hash and checks, whether accepted or not.</td>
+</tr>
+<tr>
+<td><code>notices</code></td>
+<td>The notices on record (§9.9).</td>
+</tr>
+<tr>
+<td><code>cancellation</code></td>
+<td>The cancelling message with its sender and time, or <code>null</code>.</td>
+</tr>
+<tr>
+<td><code>totals</code></td>
+<td>Derived: what each party owes in the current terms.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Member names inside these lists:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>List</th>
+<th>Members</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>revisions[]</code></td>
+<td><code>revision</code>, <code>terms_hash</code>, <code>proposal_hash</code>, <code>proposal</code>, <code>acceptance</code>, <code>checks</code>, <code>at</code></td>
+</tr>
+<tr>
+<td><code>obligations[]</code></td>
+<td>The members of the obligation in the terms, and <code>state</code>, <code>open_since</code>, <code>revision_added</code>, <code>revision_voided</code>, <code>deliveries</code>, <code>attempts</code>, <code>instruction</code> (of a payment that is settling or settled), <code>settlement</code> (the settled record), <code>settlement_failures</code> (a number), <code>last_failure</code> (<code>{ instruction, settlement }</code> of the last failed attempt, or <code>null</code>)</td>
+</tr>
+<tr>
+<td><code>deliveries[]</code></td>
+<td><code>hash</code>, <code>at</code>, <code>revision</code>, <code>status</code> (<code>submitted</code>, <code>accepted</code>, <code>rejected</code>, <code>void</code>), <code>envelope</code>, <code>review</code>, <code>lapse</code>, <code>accepted_by</code> (<code>creditor</code>, <code>lapse</code>, <code>amendment</code> or <code>null</code>), <code>amendment</code> (the proposal hash of the amendment that accepted it)</td>
+</tr>
+<tr>
+<td><code>amendments[]</code></td>
+<td><code>seq</code>, <code>proposal_hash</code>, <code>terms_hash</code>, <code>author</code>, <code>status</code>, <code>checks</code>, <code>totals</code>, <code>envelope</code></td>
+</tr>
+<tr>
+<td><code>notices[]</code></td>
+<td><code>hash</code>, <code>at</code>, <code>revision</code>, <code>principal</code>, <code>envelope</code></td>
+</tr>
+<tr>
+<td><code>cancellation</code></td>
+<td><code>by</code>, <code>at</code>, <code>envelope</code></td>
+</tr>
+<tr>
+<td><code>totals</code></td>
+<td><code>currency</code>, <code>customer_owes_minor</code>, <code>provider_owes_minor</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>proposal</code>, <code>acceptance</code> and <code>proposal_hash</code> at the top level repeat those of the last revision.</p>
+<p>A party SHOULD verify a contract without trusting the host. For every revision: both messages
+verify against their signers; the two principals are exactly <code>provider</code> and <code>customer</code> and are
+different; the acceptance cites this proposal hash and these terms; the terms hash is the hash
+of the proposal's terms. For revision <em>n</em> &gt; 1: its <code>terms.amends</code> cites this contract and the
+terms hash of revision <em>n</em> − 1, so the revisions form a chain. The contract id follows from the
+acceptance of revision 1, and <code>listing</code> is the one its proposal names.</p>
+<p>A valid signature is not enough for the other messages: a host could show a rejection where an
+acceptance belongs, or a message about another contract. Every delivery, review, lapse,
+instruction, notice, amendment proposal and the cancelling message counts only if it is of the
+type its place in the record requires, is signed for the party entitled to send it, is
+addressed to this host, names this contract, and cites the delivery, obligation, amount or
+terms hash it is shown with. A settlement record verifies against the host and cites the hash
+of the instruction it is shown with, and one on the simulated rail says so. Where the terms
+agree on a payout for the payee, the record carries a provider receipt that passes the
+checks of §9.6. A cancellation
+comes from a party the terms permit, before <code>until</code>, on a contract in which nothing was
+accepted or paid. Every delivery an amendment accepts is shown as accepted by it.</p>
+<p>A message sent under a mandate also has to be within it, as far as can be seen offline: the
+scope for its type (and <code>contract:amend</code>, <code>delivery:review</code> where §9.8 asks for them), the
+node, a validity window that meets that of the message, and, for proposals and acceptances,
+the currency and the limit per contract. The total cannot be checked from one contract.</p>
+<p>A client also compares what it got with what it asked for: <code>id</code> with the contract requested
+and <code>host</code> with the node addressed. The same holds for threads and private sections.</p>
+<p><code>status</code>, <code>state</code> and <code>totals</code> are the host's derivation from these messages. A verifier
+recomputes them. What it cannot check is what only the host knows: when it received something,
+and whether it left something out.</p>
+<p>Accepted terms never change. A change is a new revision that both parties signed, appended to
+the record; nothing is ever altered by one side alone, and nothing recorded is removed.</p>
+<h3 id="93-obligation-states">9.3 Obligation states</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>deliver</td>
+<td><code>pending</code> → <code>open</code> → <code>delivered</code> → <code>accepted</code>; a rejected delivery returns it to <code>open</code></td>
+</tr>
+<tr>
+<td>pay</td>
+<td><code>pending</code> → <code>open</code> → <code>settling</code> → <code>settled</code>; a failed settlement returns it to <code>open</code></td>
+</tr>
+<tr>
+<td>both</td>
+<td>→ <code>void</code>, when an amendment removes it or the contract is cancelled</td>
+</tr>
+</tbody>
+</table></div>
+<p>An obligation is <code>pending</code> until every obligation named in its <code>after</code> is <code>accepted</code> or
+<code>settled</code>; then, and from the start if it has no <code>after</code>, it is <code>open</code>. Only an open
+obligation can be performed (<code>invalid_state</code> otherwise): nothing is delivered or paid ahead of
+the order the parties agreed. A party that wants its readiness on record earlier sends a
+notice (§9.9).</p>
+<p>Every change of state is caused by exactly one recorded message or rail report. <code>open_since</code>
+is the time the host received the message, or recorded the rail report, that first made the
+obligation open; it is set once and never changes. A void obligation stays in the record with
+its history, and its id is never used again.</p>
+<p>The <strong>status</strong> of a contract is derived: <code>cancelled</code> if a cancellation was recorded;
+otherwise <code>active</code> if any obligation is <code>pending</code>, <code>open</code>, <code>delivered</code> or <code>settling</code>;
+otherwise <code>complete</code>. Only <code>cancelled</code> is final: a complete contract becomes active again if
+an amendment adds an obligation, for example a refund after a defect is found.</p>
+<h3 id="94-delivering-and-reviewing">9.4 Delivering and reviewing</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>By</th>
+<th>Requires</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delivery.submit { contract_id, obligation, evidence, statement?, profiles? }</code></td>
+<td>the debtor</td>
+<td>a deliver obligation that is <code>open</code></td>
+<td><code>delivered</code></td>
+</tr>
+<tr>
+<td><code>delivery.accept { contract_id, delivery_hash, note? }</code></td>
+<td>the creditor</td>
+<td>the delivery is the one awaiting review on its obligation</td>
+<td><code>accepted</code></td>
+</tr>
+<tr>
+<td><code>delivery.reject { contract_id, delivery_hash, reason }</code></td>
+<td>the creditor</td>
+<td>the same</td>
+<td><code>open</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A message from the wrong party is rejected with <code>forbidden</code>, in the wrong state with
+<code>invalid_state</code>, and one that names an obligation or a delivery the contract does not have, or
+an obligation of the other kind, with <code>not_found</code>, checked before who sends it (this holds for
+§9.5 and §9.6 too).</p>
+<p>A party that delivered the wrong thing cannot replace the delivery while it awaits review. It
+sends a notice and asks for a rejection, then delivers again; a review period starts anew with
+every delivery. A delivery is identified by the content hash of its message; that hash also
+identifies the obligation, which is why accepting and rejecting name only the delivery. An
+evidence item with <code>stored: true</code> MUST cite a document stored at the host that the sender may
+read (<code>not_found</code>, §7.5). <code>note</code> lets a creditor accept with reservations in its own words. Every key of
+<code>profiles</code> MUST be a profile of the contract's terms (<code>schema_invalid</code>): data for any other
+would be recorded without anybody having checked it.</p>
+<p>Acting again on an obligation that returned to <code>open</code> needs a new message with a new id. A
+receipt reports what its message did, not the present state; the receipts for
+<code>delivery.submit</code> and <code>settlement.instruct</code> carry the number of the attempt.</p>
+<h3 id="95-acceptance-by-lapse">9.5 Acceptance by lapse</h3>
+<p>A party that does nothing must not be able to freeze a contract in which the other side has
+performed. The terms can therefore give a deliver obligation a <code>review_days</code>.</p>
+<p><code>delivery.lapse { contract_id, delivery_hash }</code>, sent by the debtor who delivered, is recorded
+if the delivery is still awaiting review and at least <code>review_days</code> × 86 400 seconds have
+passed, by the host's clock, since the host received it (<code>invalid_state</code> otherwise, also when
+the obligation has no <code>review_days</code>). The obligation becomes <code>accepted</code>, recorded as accepted
+<strong>by lapse</strong>, and what depends on it can proceed. A later <code>delivery.reject</code> is refused.</p>
+<p>Nothing happens by itself: the period only makes a message admissible, as <code>valid_until</code> does
+for an acceptance. Both parties agreed to the period when they signed the terms. Without
+<code>review_days</code> there is no lapse, and a creditor's silence leaves the delivery awaiting review.</p>
+<h3 id="96-paying">9.6 Paying</h3>
+<p><code>settlement.instruct { contract_id, obligation, amount }</code> is sent by the debtor of a pay
+obligation (<code>forbidden</code>) that is <code>open</code> and has an <code>amount_minor</code> (<code>invalid_state</code>; a ceiling
+cannot be paid). <code>amount</code> MUST state exactly that amount in <code>terms.currency</code>
+(<code>amount_mismatch</code>); it pins what the payer releases. The spending rules of §6.2 apply.</p>
+<p>The obligation becomes <code>settling</code>. The host records, with the instruction, the terms hash in
+force, payer, payee, amount and rail, and hands exactly these to the adapter of the rail,
+with the content hash of the instruction as idempotency key, on the first call and on every
+repetition after a restart. While an adapter gives no outcome the obligation stays <code>settling</code>;
+a host that keeps running MAY repeat the call, and MUST after a restart. An adapter MUST end every instruction with <code>settled</code> or <code>failed</code>.
+The host records the outcome as a signed settlement record
+(<code>spec/schemas/settlement.schema.json</code>): contract, obligation, instruction hash, terms hash,
+amount, payer, payee, rail, <code>simulated</code>, reference, status. <code>settled</code> makes the obligation
+<code>settled</code>; <code>failed</code> returns it to <code>open</code>, and a new instruction may follow. A node MUST NOT
+create a settlement record without a report from the rail, and MUST complete an interrupted
+settlement after a restart.</p>
+<p>The rails of v0.1 are <strong><code>https://openmarketplaceprotocol.org/rails/simulated</code></strong> and
+<strong><code>https://openmarketplaceprotocol.org/rails/mock-psp</code></strong>. Neither contacts anybody or moves
+anything; their records carry <code>&quot;simulated&quot;: true</code>. A node MUST NOT label a record from them
+otherwise. The second is a mock of a payment provider and exists to exercise what follows.</p>
+<p><strong>Price and payout.</strong> Every amount of a contract is in <code>terms.currency</code>, an ISO 4217 code:
+what is owed, what an instruction names, what a mandate's limits count. In what, and where, a
+party is <em>paid out</em> is a different matter, and the terms can say it: <code>payout.provider</code> and
+<code>payout.customer</code>, each <code>{ country, asset }</code>. <code>country</code> is an ISO 3166-1 alpha-2 code.
+<code>asset</code> is <code>iso4217:&lt;code&gt;</code> for a state currency; anything else is named by its CAIP-19
+identifier, for example <code>bip122:000000000019d6689c085ae165831e93/slip44:0</code>. <strong>The protocol
+has no asset of its own</strong>, and a contract is never denominated in anything but a state
+currency. Both parties sign the terms, so both agree to it. An amendment cannot change a
+payout that was agreed; it can add one for a party that had none (<code>terms_invalid</code>).</p>
+<p><strong>What a rail can do.</strong> A rail MAY state its capabilities, and the host publishes them in its
+descriptor (<code>rail_capabilities</code>, §14.1): the country of the operator, the currencies it
+charges (<code>denominations</code>), the key of the provider behind it, and <code>corridors</code>: per country of
+a payee, the assets it pays out there. For such a rail a host MUST refuse, before a proposal
+is recorded and again before it is accepted (<code>unsupported_payout</code>): a <code>currency</code> that is not
+among the denominations; terms that do not state a payout for every party to whom a payment is
+owed; a payout whose country has no corridor, or whose asset is not among those of that
+corridor. A rail that states no capabilities pays out in the contract's currency only: terms
+on it MUST NOT carry <code>payout</code> (<code>unsupported_payout</code>). Capabilities say what the operator's
+account at the provider can do. They are the operator's word: a host does not check a party's
+country or identity, and whether a payment to a given person is lawful is for the provider
+and the operator.</p>
+<p><strong>The provider's receipt.</strong> A rail with capabilities ends an instruction with a <strong>provider
+receipt</strong> (<code>spec/schemas/provider-receipt.schema.json</code>), signed with the provider's key:
+<code>rail</code>, <code>reference</code>, <code>instruction</code>, <code>status</code> (<code>paid</code> or <code>failed</code>), <code>simulated</code>, <code>charged</code>,
+<code>payee</code>, and for <code>paid</code> also <code>payout { country, asset, amount_minor }</code>, <code>fees[]</code>
+(<code>kind</code>, <code>amount_minor</code>, in minor units of the asset paid out), and <code>fx { num, den, source, quoted_at }</code> unless the asset paid out is the contract's currency. The numbers are exact:</p>
+<pre><code>payout.amount_minor = floor(charged.amount_minor × fx.num / fx.den) − sum of fees
+</code></pre>
+<p>with <code>fx.num / fx.den = 1</code> where nothing is converted. Conversion and fees are the payee's:
+the debtor owes, and is charged, the amount of the obligation and nothing else.</p>
+<p>Before it records anything, the host MUST check that the receipt is signed by the provider
+the rail names; is about this rail and this instruction; names the amount instructed and the
+payee; pays out in the country and asset the payee agreed to; says <code>simulated</code> as the rail
+does; satisfies the equation; and that no payment on this rail is on record as settled under
+the same <code>reference</code>. <code>paid</code> then gives a settlement record with status <code>settled</code>, <code>failed</code>
+one with <code>failed</code>; both carry the receipt as <code>provider_receipt</code>. <strong>If a check fails there is
+no report</strong>: the host records nothing, neither <code>settled</code> nor <code>failed</code>, because money may have
+moved, and the obligation stays <code>settling</code> until a sound receipt arrives. A client checks the
+same from the contract record (§9.2), and compares the provider's key with the host's
+descriptor where it has it.</p>
+<p>The provider holds the money and decides whom it pays. A host passes on an instruction and
+records a report; it never holds funds, and neither does this protocol.</p>
+<p><strong>Paying outside the protocol</strong>, for example by bank transfer, is not a pay obligation: there
+is no rail that could report it, and a simulated one would record what did not happen. It can
+be written as a <strong>delivery owed by the payer</strong> (&quot;transfer of 1,000.00 EUR to the account named
+in the documents&quot;), delivered with a reference as evidence and accepted by the payee when the
+money has arrived. What it says is what the two parties say; no host has seen money. Such an
+obligation is not an amount: it does not appear in the totals and <strong>no mandate limit counts
+it</strong>. A principal whose agent is not to agree to such terms does not give it <code>proposal:accept</code>.</p>
+<h3 id="97-cancellation">9.7 Cancellation</h3>
+<p><code>terms.cancellation</code> says who may step back before anything has been accepted or paid:
+<code>{ &quot;by&quot;: &quot;none&quot; | &quot;either&quot; | &quot;provider&quot; | &quot;customer&quot;, &quot;until&quot;?: &lt;time&gt; }</code>.</p>
+<p><code>contract.cancel { contract_id, terms_hash, reason }</code> is recorded if</p>
+<ol>
+<li>the sender is a party and <code>by</code> permits its role (<code>forbidden</code>);</li>
+<li><code>terms_hash</code> is the contract's current terms hash, so that a cancellation signed before an
+amendment cannot act on the terms after it (<code>invalid_state</code>);</li>
+<li>the contract is <code>active</code>, <code>until</code>, if given, has not passed, and no obligation is
+<code>accepted</code>, <code>settled</code> or <code>settling</code> (<code>invalid_state</code>).</li>
+</ol>
+<p>Then every obligation becomes <code>void</code>, including deliveries still awaiting review, the units
+return to the listing, and the contract is <code>cancelled</code> for good.</p>
+<p>This is a right to withdraw before performance, not a right to end a running contract: it
+ends with the first accepted delivery or settled payment of either side. Until then a
+creditor can read a submitted delivery and still cancel; parties who must not lose work that
+way put a payment first in the order of obligations, or agree <code>by: &quot;none&quot;</code>. Every other
+ending is an amendment (§9.8).</p>
+<h3 id="98-amendments">9.8 Amendments</h3>
+<p>Change orders, new dates, bills against a ceiling, agreed price reductions, refunds, agreed
+endings: every change to a contract is made the way the contract was made. One party proposes
+complete new terms, the other accepts them. There is no separate message type.</p>
+<p>A <code>proposal.submit</code> whose terms carry <code>amends: { contract_id, terms_hash, accept_deliveries? }</code>
+is an amendment proposal. It belongs to the chain of that contract (§8.1). It is recorded if</p>
+<ol>
+<li>the sender is a party to the contract (<code>forbidden</code>, also if the contract does not exist),
+and, under a mandate, has the scope <code>contract:amend</code>;</li>
+<li>the contract is not cancelled (<code>invalid_state</code>) and <code>amends.terms_hash</code> is its current
+terms hash (<code>proposal_stale</code>);</li>
+<li><code>seq</code>, <code>supersedes</code> and <code>valid_until</code> are right for the chain, as for any proposal;</li>
+<li><code>provider</code>, <code>customer</code>, <code>title</code>, <code>currency</code>, <code>rail</code>, <code>profiles</code>, <code>critical</code> and <code>links</code>
+are identical to the current terms (<code>terms_invalid</code>). Only <code>obligations</code>, <code>units</code>,
+<code>cancellation</code>, <code>documents</code> and <code>notes</code> can differ;</li>
+<li><code>units</code> is not higher than before (<code>terms_invalid</code>); it may be lower, down to 0;</li>
+<li>the obligations are well-formed (§8.5); the list may be empty; and each obligation is
+<strong>kept</strong>, <strong>removed</strong> or <strong>added</strong>:
+<ul>
+<li><em>kept</em>: its id is in the current terms, and its content is identical except that <code>due</code>
+may differ (<code>terms_invalid</code>). An id means one thing for the life of the contract;</li>
+<li><em>removed</em>: an obligation of the current terms that the new terms leave out. Only
+obligations that are <code>pending</code> or <code>open</code> can be removed (<code>invalid_state</code>);</li>
+<li><em>added</em>: its id has never been used by any revision of this contract, and the contract
+has had at most 200 obligations over its whole life, void ones included (<code>terms_invalid</code>);</li>
+</ul>
+</li>
+<li>every hash in <code>accept_deliveries</code> is a delivery that awaits review on a kept obligation
+(<code>invalid_state</code>);</li>
+<li>profile rules and the spending rules of §6.2 hold.</li>
+</ol>
+<p>To change what is owed, an obligation is removed and another added under a new id; only a date
+can change in place. Listing status, listing revision and available units play no part.</p>
+<p><code>proposal.accept</code> of an amendment proposal applies rules 1–9 of §9.1, then these, then rule 12:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Rule</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A0</td>
+<td>Under a mandate: scope <code>contract:amend</code></td>
+<td><code>scope_missing</code></td>
+</tr>
+<tr>
+<td>A1</td>
+<td>The contract is not cancelled, and <code>amends.terms_hash</code> is still its current terms hash</td>
+<td><code>proposal_stale</code></td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Every obligation the amendment removes is still <code>pending</code> or <code>open</code>, and nothing was recorded for it after the proposal: no delivery, review, lapse, instruction or rail report</td>
+<td><code>proposal_stale</code></td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Every delivery in <code>accept_deliveries</code> still awaits review</td>
+<td><code>proposal_stale</code></td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Under a mandate: <code>delivery:review</code> if the sender is the creditor of a delivery in <code>accept_deliveries</code></td>
+<td><code>scope_missing</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Once a proposal is stale by A2 or A3 it stays stale. On success, atomically:</p>
+<ul>
+<li>the proposal becomes <code>accepted</code>, and the contract gets the next revision: the new terms,
+their hash, and both signed messages are appended to <code>revisions</code>. The contract id stays;</li>
+<li>kept obligations keep their state, deliveries, instructions, settlement records and
+<code>open_since</code>. No kept obligation moves anywhere;</li>
+<li>removed obligations become <code>void</code>;</li>
+<li>added obligations start <code>pending</code>, or <code>open</code> if their <code>after</code> is already satisfied;</li>
+<li>every delivery in <code>accept_deliveries</code> is accepted by this step, as if its creditor had sent
+<code>delivery.accept</code>. This lets the parties agree in one step, for example, &quot;accepted as it is,
+for a lower price&quot;;</li>
+<li>if <code>units</code> is lower, the difference returns to the listing.</li>
+</ul>
+<p>Typical uses:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Amendment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Change order</td>
+<td>Add a delivery and a payment.</td>
+</tr>
+<tr>
+<td>New date</td>
+<td>Keep the obligation, change its <code>due</code>.</td>
+</tr>
+<tr>
+<td>Billing by effort</td>
+<td>Terms hold a ceiling (<code>up_to_minor</code>). To bill, remove the ceiling and add a payment of the agreed amount, plus a new ceiling for the rest if work continues. Both parties sign the amount.</td>
+</tr>
+<tr>
+<td>Price reduction after a defect</td>
+<td>Remove the open payment, add a lower one, and accept the delivery in the same step.</td>
+</tr>
+<tr>
+<td>Refund after completion</td>
+<td>Add a payment owed by the provider. The contract is active again until it is settled.</td>
+</tr>
+<tr>
+<td>Agreed ending</td>
+<td>Remove what is still open; lower <code>units</code> to free the listing.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="99-notices">9.9 Notices</h3>
+<p><code>contract.notice { contract_id, obligation?, delivery_hash?, text, evidence? }</code> puts a
+statement of one party on the record of a contract: a defect notice, a reminder, a notice of
+readiness or of delay, a declaration that it considers the contract ended. Either party may
+send it, in every status of the contract (<code>forbidden</code> for anyone else). <code>obligation</code>, if
+given, is an id some revision of the contract has used, and <code>delivery_hash</code> a delivery of the
+contract (<code>not_found</code>). <code>text</code> has at most 2000 characters.</p>
+<p>A notice changes no state, and nothing in the protocol depends on notices: a host MUST NOT
+derive a status such as &quot;disputed&quot; from them, and profile rules MUST NOT refer to them. The
+receipt proves that the host recorded the notice at that time. It is made available to the
+other party as an event that carries no text. A host limits the number of notices per sender
+and contract (<code>max_notices_per_contract</code> in its descriptor, at least 20); beyond it the answer
+is <code>limit_exceeded</code>.</p>
+<p>The protocol decides no dispute. If the parties agree on an outcome, they record it as an
+amendment. If they do not, the decision of a court, an arbitrator or anyone else is outside
+v0.1, and the contract record with every signed message and receipt is the evidence.</p>
+<h2 id="10-profiles">10. Profiles</h2>
+<p>Profiles are the second of three layers. The core in this document is the same on every node.
+Profiles are open, versioned and reusable; a node chooses which to offer. A marketplace
+instance adds its own policy, catalogue and governance on top.</p>
+<h3 id="101-what-a-profile-is">10.1 What a profile is</h3>
+<p>A profile is identified by a URI in a namespace its maintainer controls. Those this project
+maintains are <code>https://openmarketplaceprotocol.org/profiles/&lt;name&gt;/&lt;version&gt;</code>; they are published apart from this
+specification (§10.6). A profile consists of four things, kept together in one directory:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>profile.json</code></td>
+<td>The <strong>manifest</strong> (<code>spec/schemas/profile-manifest.schema.json</code>): id, name, version, kind, status, the parts it defines, the rules it declares, and optionally the profile it restricts</td>
+</tr>
+<tr>
+<td><code>schema.json</code></td>
+<td>A JSON Schema with up to three <strong>parts</strong>: <code>listing</code> (data in <code>listing.publish</code>), <code>terms</code> (data in <code>terms.profiles</code>), <code>delivery</code> (data in <code>delivery.submit</code>)</td>
+</tr>
+<tr>
+<td><code>README.md</code></td>
+<td>The normative text of the vocabulary and of every rule</td>
+</tr>
+<tr>
+<td><code>cases.json</code></td>
+<td>Conformance cases (§18) that any implementation can play against any node</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>What it is about</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>domain</code></td>
+<td>What is traded in a sector: vocabulary for products, services and roles, and rules that follow from it</td>
+</tr>
+<tr>
+<td><code>jurisdiction</code></td>
+<td>What a country or region requires on top of a domain profile. Always restricting (§10.4)</td>
+</tr>
+<tr>
+<td><code>mechanism</code></td>
+<td>How a counterparty and a price are found, or a reward is divided (§10.7)</td>
+</tr>
+<tr>
+<td><code>trust</code></td>
+<td>Statements by third parties about a key (§10.5). None is defined</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="102-offering-a-profile">10.2 Offering a profile</h3>
+<p>A profile whose manifest declares no rules is pure <strong>vocabulary</strong>: a node can offer it by
+loading its schema, without any code written for it. A profile that declares <strong>rules</strong> changes
+which messages a host refuses. A node MUST NOT offer such a profile unless it implements every
+rule the manifest declares; there is no partial support. A node lists the profiles it offers
+in its descriptor, and that list is the capability negotiation between instances.</p>
+<ul>
+<li>For a profile it offers, a node MUST validate the data (<code>schema_invalid</code>) and apply the rules.</li>
+<li>For a profile it does not offer, a node MUST carry the data unchanged and ignore it,</li>
+<li>unless the profile is named in the <code>critical</code> list next to it: then the node MUST reject the
+message (<code>unsupported_critical_profile</code>). Every entry of <code>critical</code> MUST be a key of
+<code>profiles</code> (<code>schema_invalid</code>).</li>
+<li>A delivery part is validated wherever a <code>delivery.submit</code> carries one. <strong>Which</strong> delivery
+must carry it is a rule the profile declares, not a default of core: a profile names, in its
+terms data, the obligation its delivery part belongs to.</li>
+<li>If a node does not offer, or no longer offers, a profile that the terms of a contract name in
+<code>critical</code>, it MUST refuse every <code>delivery.submit</code> under that contract
+(<code>unsupported_critical_profile</code>): the rules the profile declares for a delivery could not be
+applied. An amendment proposal is refused already, because its terms name the profile. What
+is on record stays as it is, and the contract goes on once the node offers the profile again.</li>
+</ul>
+<h3 id="103-what-a-profile-can-and-cannot-do">10.3 What a profile can and cannot do</h3>
+<p>A profile can only narrow what core accepts.</p>
+<ol>
+<li>A profile rule can refuse a message that core would record. It can never make a node record
+a message that core refuses.</li>
+<li>A profile cannot add or change a state transition, cannot change who may send which
+message, and cannot change what a receipt, an acceptance or a settlement record means.
+It can require or forbid obligations only through a declared rule on <code>proposal.submit</code>:
+its schema parts see the profile's own data, never the core terms. A profile <strong>on a
+listing</strong> can declare rules on more than that (§10.7).</li>
+<li>A rule may attach <strong>checks</strong> (named results such as <code>statement: named</code>) to a proposal
+or to the acceptance that forms a contract; they are recorded with the contract revision and
+carry no authority beyond what the profile text says.</li>
+<li>Profile rules run on amendment proposals as on any proposal. The profiles of a contract
+and their data cannot be changed by amendment (§9.8), so what a delivery was checked
+against stays what the contract says.</li>
+</ol>
+<p>Two nodes therefore never disagree about what a recorded message means. They can only differ
+in that the node offering more profiles refuses more.</p>
+<h3 id="104-restricting-profiles">10.4 Restricting profiles</h3>
+<p>A profile whose manifest names another profile under <code>restricts</code> adds nothing and only
+narrows that <strong>base</strong> profile.</p>
+<ul>
+<li>In a message it appears as a key of <code>profiles</code> with the empty object <code>{}</code> as value. A value
+with any member is rejected (<code>schema_invalid</code>), so a restricting profile cannot carry data.</li>
+<li>The base profile MUST be present in the same <code>profiles</code> object (<code>schema_invalid</code>).</li>
+<li>Each part of the restricting profile's schema is applied to the <strong>base profile's data</strong>, in
+addition to the base profile's own schema. Its rules, if any, receive the base data.</li>
+<li>A restricting profile cannot restrict another restricting profile.</li>
+</ul>
+<p>Whatever is valid under a restricting profile is therefore valid under its base, and a node
+that offers only the base still reads and processes it completely. A profile of kind
+<code>jurisdiction</code> MUST be restricting: what a jurisdiction demands is expressed as a constraint on
+a domain profile. If a jurisdiction needs data the domain profile does not have, the domain
+profile needs a new version; the jurisdiction profile does not grow its own data.</p>
+<h3 id="105-claims-about-parties">10.5 Claims about parties</h3>
+<p>Who a key belongs to in the world is not vocabulary of any one sector. Core therefore defines
+one shape for a party's statement about its own qualification or registration,
+<code>credential_claim</code> in <code>common.schema.json</code> (title, jurisdiction, register, registration id), and
+profiles that need such a claim SHOULD use it. Its member <code>verification</code> has exactly one
+allowed value in v0.1, <code>self-asserted</code>: the protocol transports the claim and verifies nothing
+about it, and the constant exists so that no reader can take it for verified.</p>
+<p>A statement by a third party about a key (a chamber confirming a registration, a register
+confirming a firm) would be a profile of kind <code>trust</code>, signed by its issuer. None is defined in
+v0.1, and no participant, agent or node may stand in for such an issuer.</p>
+<h3 id="106-profiles-are-published-apart-from-this-specification">10.6 Profiles are published apart from this specification</h3>
+<p>No profile is part of this specification, and the core names none. A profile has a
+maintainer, a version of its own and its own normative text (the <code>README.md</code> in its
+directory, §10.1); it can change without the core changing, and a node offers the profiles its
+operator chooses (§10.2). What two hosts need to agree on about a profile is in the profile:
+its identifier, its schema, its rules and its conformance cases.</p>
+<p><code>spec/example-profiles/</code> holds four <strong>examples</strong>, invented to show and to test every part of
+this chapter: a vocabulary without rules, a profile with rules on a proposal and on a
+delivery, a profile that restricts it (§10.4), and a mechanism (§10.7). They describe nothing
+anybody trades, they state nothing about any real law, and no node offers them unless it is
+configured to.</p>
+<p>How an implementation comes by the code of a profile's rules is its own business and no part
+of the protocol. It MUST NOT be anything a message, a listing or a peer can cause: which rules
+a host applies is decided by whoever operates it, and said in its descriptor.</p>
+<h3 id="107-mechanisms">10.7 Mechanisms</h3>
+<p>A profile of kind <code>mechanism</code> on a <strong>listing</strong> says how proposals on that listing are made and
+which of them can become a contract. Core has no auction and no bounty in it; it has the
+points at which such a profile can refuse.</p>
+<ol>
+<li>A listing carries at most one mechanism profile and names it in <code>critical</code>
+(<code>schema_invalid</code>), so that a node which does not implement the rules refuses the listing
+(<code>unsupported_critical_profile</code>) instead of hosting it as an ordinary one. A revision
+neither adds nor removes a mechanism (<code>invalid_state</code>).</li>
+<li>Rules of a profile on a listing can be declared on <code>listing.publish</code>, on every
+<code>proposal.submit</code> for that listing and for contracts formed from it, on <code>proposal.accept</code>
+of a proposal for a new contract, on <code>proposal.withdraw</code> and <code>proposal.decline</code> of such a
+proposal, and on <code>read</code>: for a time, a rule can keep the proposals of a thread from being
+read by anybody but their author. <code>thread.get</code> by such a party, and every message of such
+a party about that thread, is then refused (<code>forbidden</code>, with <code>sealed_until</code>) before the
+host examines anything about the proposals in it, so that no answer depends on what a sealed
+proposal says; <code>threads.list</code> shows the thread with <code>latest: null</code> and <code>sealed_until</code>.
+Rules on proposals, acceptance, withdrawal and decline are those of the listing revision the
+proposal cites.</li>
+<li>As everywhere in §10.3, a rule only refuses. <strong>The outcome of a mechanism binds nobody by
+itself</strong>: a contract arises from a signed <code>proposal.accept</code>, by the owner or by an agent
+under the owner's mandate. A mechanism that decides which proposal can be accepted makes
+that acceptance possible for an agent holding only <code>mechanism:award</code> (§6.3 rule 10).</li>
+<li>What a mechanism has come to is stated by the host in a <strong>mechanism result</strong>
+(<code>spec/schemas/mechanism-result.schema.json</code>), signed by the node, with the members the
+profile defines. The query <code>mechanism.result { listing_id }</code> gives it to the owner of the
+listing and to every party that has a thread on it (<code>forbidden</code> for anybody else, and for
+a listing without such a profile).</li>
+<li>If a node does not offer, or no longer offers, a profile that a listing names in <code>critical</code>,
+it MUST refuse every proposal and acceptance on that listing and on contracts formed from
+it (<code>unsupported_critical_profile</code>), and MUST NOT show the proposals of its threads to
+anybody but their authors: without the rules, the listing is not an ordinary one.</li>
+<li>A host can read every proposal it hosts, and it alone knows which proposals it holds. A
+mechanism result is the host's word. A party can check that it is consistent and that its
+own proposal is in it, and can prove with its receipt that the proposal was recorded. It
+cannot check that nothing was left out or added.</li>
+</ol>
+<p>No mechanism is part of this specification. <code>spec/example-profiles/first-recorded/0.1</code> is an
+example that uses every point named above. An auction with sealed bids, open bidding, a second
+price, several units, scoring on several attributes, batch matching or the split of a reward
+among several parties is each a profile of its own: a listing that names one a node does not
+offer is refused by that node, which is how a mechanism nobody implements is deferred in the
+open.</p>
+<h2 id="11-receipts-and-errors">11. Receipts and errors</h2>
+<p>A node answers every message with a receipt (<code>spec/schemas/receipt.schema.json</code>) signed with
+its key: <code>node</code>, <code>message_id</code>, <code>message_hash</code>, <code>message_type</code>, <code>from</code>, <code>received_at</code>, and</p>
+<ul>
+<li><code>status: &quot;recorded&quot;</code> with <code>principal</code>, <code>result</code> (identifiers and hashes the message
+produced), <code>seq</code> and <code>prev</code>; or</li>
+<li><code>status: &quot;rejected&quot;</code> with <code>error: { code, message, details? }</code>.</li>
+</ul>
+<p>The members of <code>result</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th><code>result</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>participant.register</code></td>
+<td><code>participant</code>, <code>registered</code></td>
+</tr>
+<tr>
+<td><code>listing.publish</code></td>
+<td><code>listing_id</code>, <code>revision</code>, <code>listing_hash</code></td>
+</tr>
+<tr>
+<td><code>listing.withdraw</code></td>
+<td><code>listing_id</code>, <code>status</code></td>
+</tr>
+<tr>
+<td><code>blob.put</code></td>
+<td><code>hash</code>, <code>size</code>, <code>stored</code></td>
+</tr>
+<tr>
+<td><code>access.request</code></td>
+<td><code>listing_id</code>, <code>requested</code></td>
+</tr>
+<tr>
+<td><code>access.grant</code>, <code>access.revoke</code></td>
+<td><code>listing_id</code>, <code>grantee</code>, <code>granted</code></td>
+</tr>
+<tr>
+<td><code>proposal.submit</code></td>
+<td><code>thread_id</code>, <code>proposal_hash</code>, <code>seq</code>, <code>terms_hash</code>; for an amendment also <code>contract_id</code></td>
+</tr>
+<tr>
+<td><code>proposal.withdraw</code>, <code>proposal.decline</code></td>
+<td><code>thread_id</code>, <code>proposal_hash</code>, <code>status</code></td>
+</tr>
+<tr>
+<td><code>proposal.accept</code></td>
+<td><code>contract_id</code>, <code>thread_id</code>, <code>terms_hash</code>, <code>revision</code>; for a new contract also <code>status</code>, <code>listing_status</code>, and <code>checks</code> if a rule of the listing recorded any (§10.7)</td>
+</tr>
+<tr>
+<td><code>contract.cancel</code></td>
+<td><code>contract_id</code>, <code>status</code></td>
+</tr>
+<tr>
+<td><code>contract.notice</code></td>
+<td><code>contract_id</code>, <code>notice_hash</code>, <code>number</code></td>
+</tr>
+<tr>
+<td><code>delivery.submit</code></td>
+<td><code>contract_id</code>, <code>obligation</code>, <code>delivery_hash</code>, <code>state</code>, <code>attempt</code></td>
+</tr>
+<tr>
+<td><code>delivery.accept</code>, <code>delivery.lapse</code></td>
+<td><code>contract_id</code>, <code>obligation</code>, <code>delivery_hash</code>, <code>state</code>, <code>contract_status</code>; for a lapse also <code>accepted_by</code></td>
+</tr>
+<tr>
+<td><code>delivery.reject</code></td>
+<td><code>contract_id</code>, <code>obligation</code>, <code>delivery_hash</code>, <code>state</code></td>
+</tr>
+<tr>
+<td><code>settlement.instruct</code></td>
+<td><code>contract_id</code>, <code>obligation</code>, <code>state</code>, <code>rail</code>, <code>attempt</code></td>
+</tr>
+<tr>
+<td><code>mandate.revoke</code></td>
+<td><code>mandate_id</code>, <code>revoked</code></td>
+</tr>
+<tr>
+<td><code>inquiry.send</code></td>
+<td><code>inquiry_hash</code>, <code>conversation</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>If a profile rule recorded checks for a proposal (§10.3), <code>result</code> has them as <code>checks</code>: they
+are part of what the host signed.</p>
+<p><code>seq</code> is the position of the message in the node's record and <code>prev</code> commits to everything
+recorded before it. They are opaque to clients; kept receipts make it possible to show later
+that a node's history was rewritten (§15).</p>
+<p>A sender MUST verify that the receipt is signed by the node named in <code>aud</code> and that
+<code>message_hash</code> equals its own content hash of the envelope, for a rejection as for a recorded
+message: an old answer to another message proves nothing. The one receipt not signed by <code>aud</code>
+is a relay's own refusal (§14.4): it counts only if it is a rejection, signed by the node the
+sender posted to. A relay can never say <code>recorded</code> for the host.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>HTTP</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>invalid_json</code></td>
+<td>400</td>
+<td>Request body is not JSON.</td>
+</tr>
+<tr>
+<td><code>schema_invalid</code></td>
+<td>422</td>
+<td>Envelope, body, private section or profile data does not match its schema.</td>
+</tr>
+<tr>
+<td><code>unsupported_version</code></td>
+<td>400</td>
+<td></td>
+</tr>
+<tr>
+<td><code>unsupported_type</code></td>
+<td>400</td>
+<td>Unknown type, or a query sent to the message endpoint.</td>
+</tr>
+<tr>
+<td><code>unsupported_critical_profile</code></td>
+<td>422</td>
+<td></td>
+</tr>
+<tr>
+<td><code>unsupported_rail</code></td>
+<td>422</td>
+<td></td>
+</tr>
+<tr>
+<td><code>unsupported_payout</code></td>
+<td>422</td>
+<td>The rail cannot charge the currency of the terms, or cannot pay a party out where and in what the terms say; or the terms do not say it and the rail needs it (§9.6).</td>
+</tr>
+<tr>
+<td><code>commitment_mismatch</code></td>
+<td>422</td>
+<td>Private section and commitment do not belong together.</td>
+</tr>
+<tr>
+<td><code>blob_mismatch</code></td>
+<td>422</td>
+<td>Document bytes do not match hash or size.</td>
+</tr>
+<tr>
+<td><code>too_large</code></td>
+<td>413</td>
+<td></td>
+</tr>
+<tr>
+<td><code>bad_signature</code></td>
+<td>401</td>
+<td></td>
+</tr>
+<tr>
+<td><code>wrong_audience</code></td>
+<td>421</td>
+<td>Addressed to another node, and this node will not relay it.</td>
+</tr>
+<tr>
+<td><code>message_expired</code>, <code>clock_skew</code>, <code>ttl_too_long</code></td>
+<td>400</td>
+<td></td>
+</tr>
+<tr>
+<td><code>id_reuse_conflict</code></td>
+<td>409</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mandate_required</code>, <code>mandate_invalid</code>, <code>mandate_expired</code>, <code>mandate_revoked</code></td>
+<td>403</td>
+<td></td>
+</tr>
+<tr>
+<td><code>scope_missing</code>, <code>constraint_violation</code>, <code>budget_exceeded</code>, <code>principal_required</code></td>
+<td>403</td>
+<td></td>
+</tr>
+<tr>
+<td><code>forbidden</code></td>
+<td>403</td>
+<td>Not entitled; also given for things that do not exist where existence itself is private.</td>
+</tr>
+<tr>
+<td><code>registration_required</code></td>
+<td>403</td>
+<td></td>
+</tr>
+<tr>
+<td><code>conflict_of_interest</code></td>
+<td>403</td>
+<td></td>
+</tr>
+<tr>
+<td><code>not_found</code></td>
+<td>404</td>
+<td></td>
+</tr>
+<tr>
+<td><code>invalid_state</code></td>
+<td>409</td>
+<td></td>
+</tr>
+<tr>
+<td><code>listing_closed</code>, <code>listing_expired</code>, <code>listing_revision_mismatch</code>, <code>revision_conflict</code></td>
+<td>409</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sequence_conflict</code>, <code>proposal_stale</code>, <code>proposal_mismatch</code>, <code>proposal_expired</code>, <code>proposal_not_live</code>, <code>already_accepted</code>, <code>insufficient_units</code></td>
+<td>409</td>
+<td></td>
+</tr>
+<tr>
+<td><code>terms_invalid</code>, <code>subject_mismatch</code>, <code>amount_mismatch</code></td>
+<td>422</td>
+<td></td>
+</tr>
+<tr>
+<td><code>unknown_route</code></td>
+<td>404</td>
+<td>A relay knows no way to the addressed node.</td>
+</tr>
+<tr>
+<td><code>relay_unavailable</code></td>
+<td>502</td>
+<td>The addressed node could not be reached for something that cannot be queued.</td>
+</tr>
+<tr>
+<td><code>limit_exceeded</code></td>
+<td>429</td>
+<td>A limit of the host on what one sender may add to one record is reached (notices per contract, proposals per chain, unanswered inquiries).</td>
+</tr>
+<tr>
+<td><code>internal_error</code></td>
+<td>500</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="12-schemas">12. Schemas</h2>
+<p>The schemas are JSON Schema 2020-12 and use only these keywords: <code>type</code>, <code>enum</code>, <code>const</code>,
+<code>properties</code>, <code>required</code>, <code>additionalProperties</code>, <code>propertyNames</code>, <code>items</code>, <code>minItems</code>,
+<code>maxItems</code>, <code>uniqueItems</code>, <code>minLength</code>, <code>maxLength</code>, <code>pattern</code>, <code>minimum</code>, <code>maximum</code>,
+<code>allOf</code>, <code>anyOf</code>, <code>oneOf</code>, <code>$ref</code>, <code>$defs</code>, plus the annotations <code>$schema</code>, <code>$id</code>, <code>title</code>,
+<code>description</code>. <code>format</code> is not used; formats are expressed with <code>pattern</code>. Profile schemas
+intended for general use SHOULD stay within the same subset.</p>
+<p>A <code>pattern</code> is a regular expression as in ECMA-262, the dialect JSON Schema names. Every
+pattern in these schemas is anchored, and <code>^</code> and <code>$</code> match only at the very start and the
+very end of the string. In several regular expression engines <code>$</code> also matches before a line
+feed that ends the string (Python's <code>re</code>, Perl-compatible engines by default). An
+implementation built on such an engine MUST use its absolute end anchor instead; otherwise it
+accepts values that other implementations refuse, such as an identifier or a currency code
+followed by a line feed. The schema corpus contains such documents. Schema identifiers are
+<code>https://openmarketplaceprotocol.org/schemas/0.1/&lt;name&gt;.schema.json</code> and references are always absolute. The identifiers are
+names: an implementation resolves them from its own copy and MUST NOT fetch them.</p>
+<h2 id="13-http-binding">13. HTTP binding</h2>
+<p>Base path <code>/ompp/v0</code>. JSON bodies, UTF-8. No cookies, sessions or bearer tokens: the envelope
+signature is the authentication. Nodes SHOULD be served over TLS; the reference
+implementation serves plain HTTP for local use.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /.well-known/ompp</code></td>
+<td>Signed node descriptor (§14.1).</td>
+</tr>
+<tr>
+<td><code>GET /ompp/v0/listings</code></td>
+<td>Public search (§13.4).</td>
+</tr>
+<tr>
+<td><code>GET /ompp/v0/listings/{listing_id}</code></td>
+<td>One listing hosted here.</td>
+</tr>
+<tr>
+<td><code>GET /ompp/v0/feed?after=&amp;limit=</code></td>
+<td>Change feed of this node's own listings (§14.2).</td>
+</tr>
+<tr>
+<td><code>POST /ompp/v0/messages</code></td>
+<td>Submit a message.</td>
+</tr>
+<tr>
+<td><code>POST /ompp/v0/query</code></td>
+<td>Authenticated read.</td>
+</tr>
+<tr>
+<td><code>GET /ompp/v0/schemas</code>, <code>GET /ompp/v0/schemas/{file}</code>, <code>GET /ompp/v0/openapi.json</code></td>
+<td>The schemas and API description the node runs with.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="131-post-omppv0messages">13.1 <code>POST /ompp/v0/messages</code></h3>
+<p>Request: <code>{ &quot;envelope&quot;: &lt;message&gt;, &quot;sidecar&quot;?: { &quot;private&quot;?: &lt;object&gt;, &quot;content_b64&quot;?: &lt;string&gt; } }</code>.
+The sidecar carries what must stay out of the signed public message and is bound to it by a
+hash inside the envelope (§7.3, §7.5).</p>
+<p>Answer: <code>{ &quot;receipt&quot;: &lt;receipt&gt;, &quot;duplicate&quot;?: true, &quot;relay&quot;?: &lt;relay status&gt; }</code> with the
+HTTP status of §11 (200 for recorded). Unparseable JSON is answered with
+<code>{ &quot;error&quot;: { &quot;code&quot;: &quot;invalid_json&quot;, ... } }</code> and no receipt.</p>
+<h3 id="132-post-omppv0query">13.2 <code>POST /ompp/v0/query</code></h3>
+<p>Request: <code>{ &quot;envelope&quot;: &lt;message of type query&gt; }</code> with body <code>{ &quot;q&quot;: &lt;name&gt;, &quot;params&quot;?: {...} }</code>.
+Checks 1–7, 9 and 10 of §5.2 apply; scope <code>read</code>. Queries change nothing, are not recorded and
+have no idempotency. Answer: <code>{ &quot;result&quot;: {...} }</code> or <code>{ &quot;error&quot;: {...} }</code>. The answer is not
+signed as a whole; the objects inside it (messages, receipts, settlement records) are
+individually signed and SHOULD be verified by the reader. Because a captured query could be
+replayed until it expires, queries SHOULD have short lifetimes.</p>
+<h3 id="133-queries">13.3 Queries</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>q</code></th>
+<th><code>params</code></th>
+<th>Who</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>whoami</code></td>
+<td>—</td>
+<td>anyone</td>
+<td>Principal, signer, whether a mandate was used, whether registered.</td>
+</tr>
+<tr>
+<td><code>inquiries.list</code></td>
+<td><code>with?</code></td>
+<td>the two parties</td>
+<td>Conversations of inquiries (§7.8).</td>
+</tr>
+<tr>
+<td><code>listings.mine</code></td>
+<td>—</td>
+<td>owner</td>
+<td>Own listings with private section, grants and access requests.</td>
+</tr>
+<tr>
+<td><code>listings.addressed</code></td>
+<td>—</td>
+<td>anyone</td>
+<td><code>items</code>: the addressed listings (§7.7) the principal holds a grant for, in the form of §13.4.</td>
+</tr>
+<tr>
+<td><code>listing.private</code></td>
+<td><code>listing_id</code></td>
+<td>owner, grantees</td>
+<td><code>private_commitment</code>, <code>private</code>, and <code>record</code>: the listing status record with the owner-signed listing.</td>
+</tr>
+<tr>
+<td><code>access.list</code></td>
+<td><code>listing_id</code></td>
+<td>owner</td>
+<td>Grants and open requests.</td>
+</tr>
+<tr>
+<td><code>threads.list</code></td>
+<td><code>listing_id?</code></td>
+<td>parties</td>
+<td>Summaries of own threads. <code>listing_status</code> says whether a live proposal can still become a contract.</td>
+</tr>
+<tr>
+<td><code>thread.get</code></td>
+<td><code>thread_id</code></td>
+<td>parties</td>
+<td>The thread's proposals for new contracts with their messages, status, checks and derived totals. Amendment proposals are in the contract record.</td>
+</tr>
+<tr>
+<td><code>contracts.list</code></td>
+<td>—</td>
+<td>parties</td>
+<td>Summaries of own contracts: <code>contract_id</code>, <code>status</code>, <code>revision</code>, <code>totals</code>, the state of each obligation that is not void, <code>notices</code> (a number), <code>open_amendment</code>. <code>totals</code> are those of the terms; under a cancelled contract nothing is owed.</td>
+</tr>
+<tr>
+<td><code>contract.get</code></td>
+<td><code>contract_id</code></td>
+<td>parties</td>
+<td>The contract record (§9.2).</td>
+</tr>
+<tr>
+<td><code>events.list</code></td>
+<td><code>after?</code>, <code>limit?</code></td>
+<td>anyone</td>
+<td>Events addressed to the principal after a cursor.</td>
+</tr>
+<tr>
+<td><code>blob.get</code></td>
+<td><code>hash</code></td>
+<td>§7.5</td>
+<td>Metadata and <code>content_b64</code>.</td>
+</tr>
+<tr>
+<td><code>relay.status</code></td>
+<td><code>message_id</code></td>
+<td>sender</td>
+<td>State of a message this node relayed (§14.4).</td>
+</tr>
+<tr>
+<td><code>mandate.usage</code></td>
+<td><code>mandate_id?</code></td>
+<td>agent or principal</td>
+<td><code>committed_minor</code>: amount committed under a mandate at this node.</td>
+</tr>
+<tr>
+<td><code>peers.list</code></td>
+<td>—</td>
+<td>registered participants</td>
+<td><code>items</code>: <code>did</code>, <code>url</code>, <code>name</code> of the nodes this one exchanges listings with.</td>
+</tr>
+<tr>
+<td><code>mechanism.result</code></td>
+<td><code>listing_id</code></td>
+<td>owner and parties with a thread on the listing</td>
+<td><code>record</code>: the mechanism result (§10.7).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Whatever a principal is not entitled to see is answered with <code>forbidden</code>, including things
+that do not exist, so that identifiers cannot be probed. Two queries are about the asker's own
+affairs and differ: <code>relay.status</code> answers <code>not_found</code> for a message this node has not relayed
+for the sender, <code>peers.list</code> <code>registration_required</code>.</p>
+<p>Members a client needs. A node can add others; a client ignores what it does not know.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Members</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>whoami</code></td>
+<td><code>node</code>, <code>principal</code>, <code>signer</code>, <code>via_mandate</code>, <code>mandate_id</code>, <code>registered</code>, <code>display_name</code></td>
+</tr>
+<tr>
+<td><code>listings.mine</code></td>
+<td><code>items[]</code>: the members of a listing status record at the top level (not under <code>record</code>), and <code>private</code>, <code>grants[]</code> (<code>grantee</code>, <code>at</code>), <code>access_requests[]</code> (<code>from</code>, <code>note</code>, <code>at</code>)</td>
+</tr>
+<tr>
+<td><code>inquiries.list</code></td>
+<td><code>items[]</code>: <code>conversation</code>, <code>with</code>, <code>messages[]</code> (<code>hash</code>, <code>at</code>, <code>sender</code>, <code>envelope</code>)</td>
+</tr>
+<tr>
+<td><code>access.list</code></td>
+<td><code>listing_id</code>, <code>grants[]</code>, <code>requests[]</code>, as above</td>
+</tr>
+<tr>
+<td><code>threads.list</code></td>
+<td><code>items[]</code>: <code>thread_id</code>, <code>listing_id</code>, <code>listing_title</code>, <code>listing_status</code>, <code>owner</code>, <code>counterparty</code>, <code>proposals</code> (a number), <code>contracts[]</code>, <code>latest</code> (<code>proposal_hash</code>, <code>seq</code>, <code>author</code>, <code>status</code>, <code>terms_hash</code>, <code>totals</code>, <code>valid_until</code>); <code>sealed_until</code> while a rule keeps <code>latest</code> from the asker (§10.7)</td>
+</tr>
+<tr>
+<td><code>thread.get</code></td>
+<td><code>thread_id</code>, <code>listing_id</code>, <code>listing_hash</code>, <code>listing_title</code>, <code>listing_status</code>, <code>side</code>, <code>owner</code>, <code>counterparty</code>, <code>contracts[]</code>, <code>proposals[]</code> with the members of <code>amendments[]</code> in §9.2</td>
+</tr>
+<tr>
+<td><code>contracts.list</code></td>
+<td><code>items[]</code>: <code>contract_id</code>, <code>listing_id</code>, <code>thread_id</code>, <code>title</code>, <code>provider</code>, <code>customer</code>, <code>status</code>, <code>revision</code>, <code>terms_hash</code>, <code>totals</code>, <code>obligations[]</code> (<code>id</code>, <code>kind</code>, <code>debtor</code>, <code>state</code>, <code>what</code>, <code>amount_minor</code>, <code>up_to_minor</code>), <code>notices</code>, <code>open_amendment</code></td>
+</tr>
+<tr>
+<td><code>events.list</code></td>
+<td><code>items[]</code>, <code>next</code> (the cursor for the next call), <code>head</code>. An event: <code>seq</code>, <code>at</code>, <code>type</code>, <code>actor</code>, <code>signer</code>, <code>via_mandate</code>, <code>message_id</code>, and <code>listing_id</code>, <code>thread_id</code>, <code>contract_id</code> as far as they apply</td>
+</tr>
+<tr>
+<td><code>blob.get</code></td>
+<td><code>hash</code>, <code>size</code>, <code>media_type</code>, <code>title</code>, <code>content_b64</code></td>
+</tr>
+<tr>
+<td><code>mandate.usage</code></td>
+<td><code>mandate_id</code>, <code>committed_minor</code>, <code>limits</code>, <code>revoked</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>limit</code> of <code>events.list</code> is a target: one message can cause two events with the same <code>seq</code>,
+and a page MUST NOT end between them, because the cursor is <code>seq</code>. A proposal's status is one
+of <code>live</code>, <code>superseded</code>, <code>withdrawn</code>, <code>declined</code>, <code>accepted</code>.</p>
+<p>Notification in v0.1 is by polling <code>events.list</code>: each event names its type, the listing,
+thread and contract concerned, the acting principal, the signing key and whether a mandate was
+used. Push delivery is outside v0.1. The types:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>When</th>
+<th>Told to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>listing.published</code>, <code>listing.withdrawn</code>, <code>listing.closed</code></td>
+<td>Published or revised; withdrawn; all units contracted</td>
+<td>the owner; for the last two also the counterparties of its threads, except the one whose contract closed it. <code>listing.closed</code> names the host as actor, so that it does not tell the others who got the contract</td>
+</tr>
+<tr>
+<td><code>access.requested</code>, <code>access.granted</code>, <code>access.revoked</code></td>
+<td>§7.5; on an addressed listing a grant is the invitation</td>
+<td>owner and the party concerned</td>
+</tr>
+<tr>
+<td><code>inquiry.sent</code></td>
+<td>§7.8</td>
+<td>the two parties</td>
+</tr>
+<tr>
+<td><code>proposal.submitted</code>, <code>proposal.countered</code></td>
+<td>First, or a later, proposal in a thread</td>
+<td>the two parties</td>
+</tr>
+<tr>
+<td><code>proposal.withdrawn</code>, <code>proposal.declined</code></td>
+<td>Also for an amendment proposal, then with <code>contract_id</code></td>
+<td>the two parties</td>
+</tr>
+<tr>
+<td><code>contract.formed</code>, <code>contract.cancelled</code></td>
+<td>§9.1, §9.7</td>
+<td>the two parties</td>
+</tr>
+<tr>
+<td><code>amendment.proposed</code>, <code>contract.amended</code></td>
+<td>§9.8</td>
+<td>the two parties</td>
+</tr>
+<tr>
+<td><code>contract.notice</code></td>
+<td>§9.9</td>
+<td>the two parties</td>
+</tr>
+<tr>
+<td><code>delivery.submitted</code>, <code>delivery.accepted</code>, <code>delivery.rejected</code>, <code>delivery.lapsed</code></td>
+<td>§9.4, §9.5</td>
+<td>the two parties</td>
+</tr>
+<tr>
+<td><code>settlement.instructed</code>, <code>settlement.settled</code>, <code>settlement.failed</code></td>
+<td>§9.6</td>
+<td>the two parties</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="134-public-listing-endpoints">13.4 Public listing endpoints</h3>
+<p>These show public listings only (§7.7).</p>
+<p><code>GET /ompp/v0/listings</code> accepts <code>scope</code> (<code>network</code> default, or <code>local</code>), <code>q</code>, <code>side</code>,
+<code>category</code>, <code>status</code> (<code>open</code> default, or <code>closed</code>, <code>withdrawn</code>, <code>expired</code>, <code>any</code>), <code>country</code>,
+<code>owner</code>, <code>host</code>, <code>profile</code>, <code>min_price</code>, <code>max_price</code>, <code>limit</code>. Each item is
+<code>{ host: { did, url, name }, origin: &quot;local&quot; | &quot;peer&quot;, summary, record }</code> where <code>record</code> is a
+<strong>listing status record</strong> (<code>spec/schemas/listing-status.schema.json</code>) signed by the host:
+listing id and hash, revision, owner, status, units available, link check results, and
+<code>envelope</code>, the owner's signed <code>listing.publish</code> message. <code>summary</code> is a flat convenience
+view computed from the record and has no authority: no signature covers it, so a client
+derives what it acts on from the record.</p>
+<p>A consumer SHOULD verify every record: host signature; owner signature (and mandate, if the
+listing was published by an agent); <code>envelope.aud</code> equals the host; the listing hash equals
+the content hash of the envelope.</p>
+<h2 id="14-federation">14. Federation</h2>
+<h3 id="141-node-descriptor">14.1 Node descriptor</h3>
+<p><code>GET /.well-known/ompp</code> returns an object of kind <code>node</code> (<code>spec/schemas/node.schema.json</code>)
+signed by the node key: DID, name, URL, versions, endpoints, supported profiles, rails, what
+the rails can do (<code>rail_capabilities</code>, §9.6) and policies (<code>registration</code>, <code>relay</code>, <code>max_ttl_seconds</code>, <code>max_blob_bytes</code>,
+<code>max_proposal_validity_seconds</code>, <code>max_notices_per_contract</code>, <code>max_proposals_per_chain</code>,
+<code>max_unanswered_inquiries</code>).</p>
+<p>The descriptor proves that whoever answers at that URL controls that key. It does not prove
+that the URL belongs to who you think it does: that binding rests on TLS and on <strong>pinning</strong>.
+A descriptor is public, so a copy of it can be served from anywhere. Whoever fetches one MUST
+refuse it if its <code>url</code> is not the address it was fetched from, and MUST NOT follow a redirect
+to it or in any other request to a node: otherwise whoever answers chooses where the next
+message goes.</p>
+<p>An operator adding a peer SHOULD configure its DID; if only a URL is configured the DID seen
+at first contact is pinned. A node MUST refuse a peer that presents a different key than the
+pinned one, relays only to peers configured now, and does not start if the keys it pinned
+earlier cannot be read.</p>
+<h3 id="142-feed-and-index">14.2 Feed and index</h3>
+<p><code>GET /ompp/v0/feed?after=&lt;cursor&gt;&amp;limit=&lt;n&gt;</code> returns <code>{ node, items, next, head }</code>: the
+listing status records of the node's <strong>own</strong> listings whose record changed after <code>after</code>, in
+order, and the cursor to continue from. A node does not re-export what it indexed from others.</p>
+<p>An indexing node MUST verify each record before showing it: it matches the schema; <code>node</code> is
+the pinned peer and its signature verifies; the embedded message is a <code>listing.publish</code>,
+addressed to that peer, validly signed by its sender (and mandate, which has to cover
+publishing at that node at that time); <code>owner</code> is that message's
+principal; the listing hash and listing id belong to that message; the revision matches; the
+listing is not addressed (§7.7).
+Records that fail MUST be dropped. An index can therefore omit or delay listings and can
+serve stale status, but it cannot invent a listing, alter one, or attach someone's listing to
+another host. Status in an index is a hint; the host's answer at acceptance is what counts.</p>
+<p>Any node can be only an index: it has peers and no listings of its own.</p>
+<h3 id="143-talking-to-a-host">14.3 Talking to a host</h3>
+<p>A participant needs no account at a host. It may post messages and queries to the host
+directly. Registration at a node is needed only to publish there and to use it as relay.</p>
+<h3 id="144-relay">14.4 Relay</h3>
+<p>A node receiving a message whose <code>aud</code> is another node MAY relay it:</p>
+<ol>
+<li>It MUST perform checks 1–6 of §5.2 and the time check, and MUST NOT alter the envelope or
+sidecar.</li>
+<li>It relays only for principals registered with it, and only if it knows a pinned route to
+<code>aud</code>. Otherwise: <code>wrong_audience</code> or <code>unknown_route</code>, as a receipt signed by the relay
+itself and marked <code>relay.status: &quot;refused&quot;</code>.</li>
+<li>If the host answers with a receipt that is signed by <code>aud</code> and cites this message's
+content hash, the relay returns that receipt unchanged with
+<code>relay: { status: &quot;delivered&quot;, via: &lt;relay DID&gt; }</code> and the host's HTTP status. A rejection
+by the host is final and is passed on like any receipt. It does so also if it cannot note
+the delivery for itself.</li>
+<li>If the host cannot be reached, the relay stores the message durably and answers HTTP 202
+with <code>relay: { status: &quot;queued&quot; }</code> and <strong>no receipt</strong>. It retries until <code>expires_at</code>, then
+marks it <code>expired</code>. The sender learns the outcome with <code>relay.status</code> or by sending the
+identical envelope again.</li>
+<li>Documents (<code>blob.put</code>) and queries are passed through but never queued; if the host is
+unreachable the answer is <code>relay_unavailable</code>.</li>
+</ol>
+<p>The sender MUST verify the receipt against <code>aud</code>, not against the relay. A relay can
+therefore delay or drop a message but cannot forge the host's answer, alter the message, or
+act for its participant. A relay sees what it forwards, including sidecars; a participant who
+does not want that posts to the host directly.</p>
+<h2 id="15-durability">15. Durability</h2>
+<p>A node MUST record a message durably before answering with a <code>recorded</code> receipt, MUST come
+back from a crash with exactly the recorded messages applied, and MUST then still return the
+stored receipt for each of them. The outcome of every rule in this document depends only on
+the recorded messages, their order and the time each was received; a node SHOULD be able to
+rebuild its state from that record alone. How it stores the record is its own business.</p>
+<p>Time does not run backwards for a node: it judges by the later of its clock and the time of its
+last recorded entry. Otherwise a clock set back would revive proposals that had expired. A
+reading of a wrong clock with which nothing was recorded has no such effect. If something was
+recorded while the clock was far ahead, the node is bound to that time: operators watch their
+clocks.</p>
+<p>A message that cannot be written completely, for example on a full disk, gets no receipt, and a
+stored document is on disk before the message that stores it is recorded. If a node cannot
+restore its record to the last complete entry, or cannot apply what it recorded, it records
+nothing more until it has been restarted. Only one process may write one record.</p>
+<p>What a node offers can change between two starts: profiles, rails, limits. Such a change MUST
+NOT alter the outcome of what was recorded before, nor keep the node from starting. A payment
+that is <code>settling</code> on a rail the node no longer has stays so until the rail is back.</p>
+<p>The reference node keeps one append-only file in which every entry contains the hash of the
+previous one, refuses to start if the chain or any signature in it does not verify, and
+commits to the chain in every receipt (<code>seq</code>, <code>prev</code>). This makes local tampering evident and
+gives parties who keep their receipts the means to contradict a rewritten history. It is not
+a public transparency log.</p>
+<h2 id="16-security-and-privacy-considerations">16. Security and privacy considerations</h2>
+<ul>
+<li><strong>What a signature proves.</strong> That the holder of a key sent exactly these bytes. Not who
+that holder is in the world, and not that they are licensed, solvent or honest. Binding
+keys to legal identity and credentials is left to extensions (§17).</li>
+<li><strong>The host is trusted with confidentiality, not with integrity.</strong> It can read proposals,
+private sections and documents it hosts; it cannot forge a proposal, an acceptance, a
+delivery or a listing, and it cannot change terms without breaking a signature. There is no
+end-to-end encryption in v0.1.</li>
+<li><strong>The host is trusted with ordering and availability.</strong> It could refuse or delay a message,
+or prefer one bidder's acceptance. Receipts make refusal visible to the sender; they do not
+prevent it. Choosing the host is choosing this trust.</li>
+<li><strong>Agents.</strong> A mandate bounds what a stolen or misbehaving agent key can do: scopes, money
+per contract and in total (per node), categories, nodes, time. Principals SHOULD issue
+narrow, short mandates and keep principal-only acts for themselves.</li>
+<li><strong>Replay.</strong> Prevented for messages by (<code>from</code>, <code>id</code>) and the signed audience. Queries can
+be replayed within their lifetime by whoever captures them; use TLS and short lifetimes.</li>
+<li><strong>Private commitments.</strong> The salt prevents guessing the private section from its hash.
+Document hashes appear only in the private section and in contract terms, never in the
+public listing.</li>
+<li><strong>Addressed listings</strong> (§7.7) are hidden from everybody but the host, the owner and those
+invited. They are not encrypted, and an invited party can pass on what it reads: the listing
+is signed by its owner, so a leaked copy proves itself.</li>
+<li><strong>Abuse.</strong> v0.1 has no rate limiting, spam control, moderation, reputation or dispute
+handling. A public node needs all of them. Registration policy and the relay rule are the
+only gates.</li>
+<li><strong>Clocks.</strong> Expiry is judged by the host's clock. Parties SHOULD leave margins.</li>
+</ul>
+<h2 id="17-versioning-and-extension-boundaries">17. Versioning and extension boundaries</h2>
+<p>The version string names the wire format. A node lists the versions it speaks in its
+descriptor and rejects others. Within a version, the extension points are: profiles (§10),
+link relations (§7.4), settlement rails (§9.6), and members of the private section. New
+message types, identity methods and changes to the envelope need a new version.</p>
+<p>Deliberately outside v0.1, with the place where each would attach:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Allocation mechanisms</strong></td>
+<td>§10.7 defines the place; every mechanism is a profile, published apart from this specification. Not defined by the core, and to be written as profiles: sealed bids, open ascending bidding, second-price rules, a reserve kept secret, awards of several units, bids on several attributes or packages, batch matching. Each would be a mechanism profile of its own. <strong>Sealing bids from the host</strong> needs commitments or encryption. <strong>Forcing an award</strong> is not possible while a contract needs the owner's signature at the time of the award.</td>
+</tr>
+<tr>
+<td><strong>Projects and multi-party work</strong></td>
+<td>v0.1 composes work from two-party contracts and links. A mechanism profile (§10.7) can tie several such contracts to one amount. A project object, budgets that roll up across linked contracts in general, awards that hold only together, and contracts with more than two parties are not defined.</td>
+</tr>
+<tr>
+<td><strong>Cross-node verification</strong> of links, review sources and mandate totals</td>
+<td>Needs a portable, self-verifying contract excerpt that one host can show another. The contract record (§9.2) is already verifiable offline; the exchange is not specified.</td>
+</tr>
+<tr>
+<td><strong>What obligations do not express</strong></td>
+<td>Obligations cover instalments, prepayment, retention, deposits, billing by effort against a ceiling, change orders and agreed endings. Not expressible in v0.1: contracts <strong>without a fixed end</strong> (rent, subscriptions): a fixed term can be prolonged by amendment, up to 200 obligations over the life of a contract; obligations that exist only <strong>if something happens</strong> (penalties, interest, options); amounts that follow a <strong>formula</strong> (indexation); <strong>partial</strong> performance of one obligation (use several).</td>
+</tr>
+<tr>
+<td><strong>Alternative offers</strong></td>
+<td>A chain has one live proposal (§8.1): a second offer by the same bidder replaces the first. Variants to choose from need one listing per variant, or one contract with the choice made by amendment.</td>
+</tr>
+<tr>
+<td><strong>Framework agreements, call-offs</strong></td>
+<td>A listing price binds nobody, a proposal is accepted once, and units cannot rise. A price for the year with monthly orders is a contract with one delivery and one payment per order, or not expressible.</td>
+</tr>
+<tr>
+<td><strong>Deductions and discounts</strong></td>
+<td>A payment is made in full or not at all (§9.6). Withholding part of it, or a discount for paying early, needs an amendment both sign. What may be kept back is best a payment of its own from the start.</td>
+</tr>
+<tr>
+<td><strong>Passing on a contract</strong></td>
+<td>The parties of a contract are two keys for its whole life. Sale of a business, a new legal form or a lost key cannot be carried over: end the contract by agreement and link a new one (§7.4).</td>
+</tr>
+<tr>
+<td><strong>Deciding disputes and one-sided endings</strong></td>
+<td>Core records notices and agreed outcomes (§9.8, §9.9). It does not decide who is right, and nothing ends by one party's declaration once something has been accepted or paid: termination for cause, withdrawal rights and the like are declared by notice, and their consequences are agreed by amendment or settled outside the protocol. A third party whose signed decision a host would apply (an arbitrator, an escrow agent) is not defined.</td>
+</tr>
+<tr>
+<td><strong>Deadlines that act</strong></td>
+<td>No state changes because time passes. A date only makes a message admissible (an acceptance before <code>valid_until</code>, a cancellation before <code>until</code>, a lapse after <code>review_days</code>). Automatic lapse, default or expiry of obligations is not defined.</td>
+</tr>
+<tr>
+<td><strong>Trust in who a key belongs to</strong></td>
+<td>Profiles of kind <code>trust</code> (§10.5): statements by issuers such as chambers or registers, signed by the issuer. v0.1 carries only self-asserted claims.</td>
+</tr>
+<tr>
+<td><strong>Public-law evidence</strong> (permits, approvals, inspection records)</td>
+<td>An authority is not a provider or a customer, and what it issues is none of the acknowledgements of §1.1. A profile could let a delivery or listing cite such a record by hash together with the issuer's own signature. Only the issuer's key could ever count; a participant, agent or node MUST NOT produce or imitate one. Not defined in v0.1.</td>
+</tr>
+<tr>
+<td><strong>Real settlement rails, escrow, tax, invoices</strong></td>
+<td>Rail adapters (§9.6). The two rails of v0.1 move nothing; no adapter for a real provider exists, and which countries, currencies and recipients a provider serves is that provider's contract with the operator. Not defined: where the payer's money comes from, a rate agreed before the payment, payouts split by the rail, an escrow (a rail that holds what one obligation pays until another is accepted).</td>
+</tr>
+<tr>
+<td><strong>Reputation, moderation</strong></td>
+<td>Not defined.</td>
+</tr>
+<tr>
+<td><strong>End-to-end encryption, push notification, key rotation</strong></td>
+<td>Not defined.</td>
+</tr>
+<tr>
+<td><strong>Other transports</strong> (MCP, A2A, message queues)</td>
+<td>The envelope is transport-independent. A carrying protocol's own notion of success is never an OMPP acknowledgement (§1.1).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="18-conformance">18. Conformance</h2>
+<p>An implementation may claim one or more roles:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Must implement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Client</strong></td>
+<td>§2–§6 as sender; verification of receipts (§11), listing records (§13.4) and contracts (§9.2).</td>
+</tr>
+<tr>
+<td><strong>Host node</strong></td>
+<td>Everything in §2–§13 and §15 as receiver; §14.1–§14.2 as publisher.</td>
+</tr>
+<tr>
+<td><strong>Relay</strong></td>
+<td>§14.4.</td>
+</tr>
+<tr>
+<td><strong>Index</strong></td>
+<td>§14.2 as consumer.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Means of checking, all in this repository:</p>
+<ul>
+<li><code>spec/test-vectors/vectors.json</code>: canonical forms, hashes, keys, signed objects and derived
+identifiers. An implementation MUST reproduce every one, including identical signatures
+(Ed25519 is deterministic).</li>
+<li><code>spec/test-vectors/schema-corpus.json</code>: documents with their expected verdict per schema.</li>
+<li><code>spec/test-vectors/vectors.json</code> also holds <code>allocation</code> and <code>conversion</code>: splits of an
+amount by weights, for profiles that split one, and conversions at a rate of two integers (§9.6),
+with the results every implementation MUST get.</li>
+<li><code>cases.json</code> in every profile directory, wherever the profile is published, and in
+<code>spec/example-profiles/</code> for the examples: scenarios of messages with the outcome a
+conforming host must give, in a small declarative format (<code>conformance/README.md</code>). They
+are data, not code, and each declared rule has at least one case. A node that offers a
+profile MUST pass all of that profile's cases.</li>
+<li><code>conformance/cases/*.json</code>: the same for the rules of core. Every host node MUST pass them,
+whatever profiles it offers.</li>
+<li><code>conformance/wire_client.py</code>: a client written from this document alone, in another
+language, with no code shared with the reference node. Run against any two nodes that peer
+with each other and offer the example profile <code>stated/0.1</code>, it exercises §2–§14 from the
+outside. It also contains a runner for the
+case files, independent of the one in the reference node's tests.</li>
+</ul>
+<p>No certification exists and none is implied by passing these.</p>
+<h2 id="appendix-a-derived-identifiers">Appendix A. Derived identifiers</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Identifier</th>
+<th>Derivation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Listing hash</td>
+<td>Content hash of the latest <code>listing.publish</code> message</td>
+</tr>
+<tr>
+<td><code>listing_id</code></td>
+<td><code>lst_</code> + hex digits 1–24 of the content hash of the first <code>listing.publish</code> message</td>
+</tr>
+<tr>
+<td><code>thread_id</code></td>
+<td><code>thr_</code> + hex digits 1–24 of SHA-256(<code>&lt;listing_id&gt;</code> + <code>|</code> + <code>&lt;counterparty DID&gt;</code>)</td>
+</tr>
+<tr>
+<td>Proposal hash</td>
+<td>Content hash of the <code>proposal.submit</code> message</td>
+</tr>
+<tr>
+<td>Terms hash</td>
+<td>Hash of the <code>terms</code> value</td>
+</tr>
+<tr>
+<td><code>contract_id</code></td>
+<td><code>ctr_</code> + hex digits 1–24 of the content hash of the <code>proposal.accept</code> message</td>
+</tr>
+<tr>
+<td>Delivery hash</td>
+<td>Content hash of the <code>delivery.submit</code> message</td>
+</tr>
+<tr>
+<td>Mandate id</td>
+<td>Content hash of the mandate</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="appendix-b-one-exchange-end-to-end">Appendix B. One exchange, end to end</h2>
+<ol>
+<li>Customer → node A: <code>participant.register</code>, <code>listing.publish</code> (side <code>request</code>, private
+commitment; private section alongside). Receipt: <code>listing_id</code>, <code>listing_hash</code>.</li>
+<li>Node B reads A's feed, verifies the record, indexes it.</li>
+<li>Provider, registered at B, finds the listing on B. → B (addressed to A):
+<code>access.request</code>. Customer → A: <code>access.grant</code>. Provider reads the private section and
+documents through B and checks them against commitment and hashes.</li>
+<li>Provider → B (addressed to A): <code>proposal.submit</code> with <code>seq: 1</code>, <code>supersedes: null</code> and
+terms with two obligations: a delivery, and a payment <code>after</code> it. B relays; the answer is
+A's receipt.</li>
+<li>Customer's agent → A: <code>proposal.submit</code> with <code>seq: 2</code>, <code>supersedes: &lt;hash of 1&gt;</code> (a
+counter-offer), within its mandate's limits.</li>
+<li>Provider → B (addressed to A): <code>proposal.accept</code> citing the hash of proposal 2 and its
+terms hash. A forms the contract; the delivery is <code>open</code>, the payment <code>pending</code>.</li>
+<li>Provider: <code>delivery.submit</code> naming the delivery obligation. Customer: <code>delivery.accept</code>
+citing the delivery hash; the payment becomes <code>open</code>. Customer: <code>settlement.instruct</code>
+naming the payment. A records the rail's report; the contract is <code>complete</code>.</li>
+<li>Later the parties agree a refund: an amendment proposal adds a payment owed by the
+provider; its acceptance makes revision 2 and the contract <code>active</code> again.</li>
+</ol>
+<p>An exchange of this kind, from the request to an agreed amendment, is in the test vectors with
+all hashes and signatures.</p>
+</main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>

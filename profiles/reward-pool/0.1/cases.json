@@ -1,0 +1,1941 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1",
+  "note": "Conformance cases for the reward pool. Synthetic parties.",
+  "requires": {
+    "profiles": [
+      "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1"
+    ]
+  },
+  "actors": {
+    "sponsor": {},
+    "ada": {},
+    "ben": {},
+    "rev": {},
+    "stranger": {}
+  },
+  "define": {
+    "P": "https://openmarketplaceprotocol.org/profiles/reward-pool/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "pool": {
+      "pool_minor": 100000,
+      "shares": [
+        {
+          "role": "author",
+          "weight": 9
+        },
+        {
+          "role": "reviewer",
+          "weight": 1
+        }
+      ]
+    },
+    "listing_body": {
+      "revision": 1,
+      "side": "request",
+      "category": "service",
+      "title": "Bounty",
+      "units_total": 2,
+      "valid_until": "${in:2d}",
+      "price": {
+        "currency": "EUR",
+        "amount_minor": 100000,
+        "kind": "fixed"
+      },
+      "profiles": {
+        "${P}": "${pool}"
+      },
+      "critical": [
+        "${P}"
+      ]
+    },
+    "terms": {
+      "provider": "${did:ada}",
+      "customer": "${did:sponsor}",
+      "title": "Bounty",
+      "units": 1,
+      "currency": "EUR",
+      "rail": "${rail}",
+      "obligations": [
+        {
+          "id": "work",
+          "kind": "deliver",
+          "debtor": "provider",
+          "what": "The change"
+        },
+        {
+          "id": "payment",
+          "kind": "pay",
+          "debtor": "customer",
+          "amount_minor": 90000,
+          "after": [
+            "work"
+          ]
+        }
+      ],
+      "cancellation": {
+        "by": "none"
+      },
+      "profiles": {
+        "${P}": {
+          "role": "author"
+        }
+      }
+    },
+    "proposal": {
+      "listing_id": "${listing}",
+      "listing_hash": "${listing_hash}",
+      "seq": 1,
+      "supersedes": null,
+      "terms": "${terms}",
+      "valid_until": "${in:1d}"
+    },
+    "thirds": {
+      "pool_minor": 10000,
+      "shares": [
+        {
+          "role": "one",
+          "weight": 1
+        },
+        {
+          "role": "two",
+          "weight": 1
+        },
+        {
+          "role": "three",
+          "weight": 1
+        }
+      ]
+    }
+  },
+  "setup": [
+    {
+      "as": "sponsor",
+      "send": "participant.register",
+      "body": {}
+    },
+    {
+      "as": "sponsor",
+      "send": "listing.publish",
+      "body": "${listing_body}",
+      "save": {
+        "listing": "listing_id",
+        "listing_hash": "listing_hash"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "R1-not-a-pool",
+      "rule": "R1",
+      "title": "An offer, a price that is not the pool, a wrong number of units, a role used twice or a share for the owner is not listed",
+      "steps": [
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "side"
+                ],
+                "offer"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "price",
+                  "amount_minor"
+                ],
+                99999
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "units_total"
+                ],
+                3
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${P}",
+                  "shares",
+                  1,
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${P}",
+                  "shares",
+                  0,
+                  "recipient"
+                ],
+                "${did:sponsor}"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        }
+      ]
+    },
+    {
+      "id": "R2-every-share-is-something",
+      "rule": "R2",
+      "title": "A pool too small to give every share one minor unit is not listed",
+      "steps": [
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${P}",
+                  "pool_minor"
+                ],
+                5
+              ],
+              [
+                [
+                  "price",
+                  "amount_minor"
+                ],
+                5
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        }
+      ]
+    },
+    {
+      "id": "R2-the-split-is-exact",
+      "rule": "R2",
+      "title": "100.00 by three is 33.34, 33.33 and 33.33: the first share gets the cent that is left, and no other amount is a claim",
+      "steps": [
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${P}"
+                ],
+                "${thirds}"
+              ],
+              [
+                [
+                  "price",
+                  "amount_minor"
+                ],
+                10000
+              ],
+              [
+                [
+                  "units_total"
+                ],
+                3
+              ]
+            ]
+          },
+          "save": {
+            "listing": "listing_id",
+            "listing_hash": "listing_hash"
+          }
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                3333
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "one"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                3334
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "one"
+              ]
+            ]
+          },
+          "check": [
+            [
+              [
+                "checks",
+                0,
+                "check"
+              ],
+              "allocation"
+            ],
+            [
+              [
+                "checks",
+                0,
+                "amount_minor"
+              ],
+              3334
+            ]
+          ]
+        },
+        {
+          "as": "ben",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ben}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                3334
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "two"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "ben",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ben}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                3333
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "two"
+              ]
+            ]
+          }
+        },
+        {
+          "as": "rev",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:rev}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                3333
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "three"
+              ]
+            ]
+          }
+        },
+        {
+          "as": "rev",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "shares",
+                0,
+                "amount_minor"
+              ],
+              3334
+            ],
+            [
+              [
+                "record",
+                "shares",
+                1,
+                "amount_minor"
+              ],
+              3333
+            ],
+            [
+              [
+                "record",
+                "shares",
+                2,
+                "amount_minor"
+              ],
+              3333
+            ],
+            [
+              [
+                "record",
+                "open_minor"
+              ],
+              10000
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R3-the-split-stays-after-an-award",
+      "rule": "R3",
+      "title": "Before an award the sponsor can revise the pool; not while a contract formed from it stands, even one that holds no unit of the listing any more",
+      "steps": [
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                2
+              ],
+              [
+                [
+                  "title"
+                ],
+                "Bounty, corrected"
+              ]
+            ]
+          },
+          "save": {
+            "listing_hash": "listing_hash"
+          }
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "save": {
+            "contract": "contract_id"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                3
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "seq": 1,
+            "supersedes": null,
+            "valid_until": "${in:1d}",
+            "terms": {
+              "$use": "terms",
+              "$set": [
+                [
+                  [
+                    "amends"
+                  ],
+                  {
+                    "contract_id": "${contract}",
+                    "terms_hash": "${th1}"
+                  }
+                ],
+                [
+                  [
+                    "units"
+                  ],
+                  0
+                ]
+              ]
+            }
+          },
+          "save": {
+            "am": "proposal_hash",
+            "amth": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${am}",
+            "terms_hash": "${amth}"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                3
+              ]
+            ]
+          },
+          "expect": "invalid_state"
+        }
+      ]
+    },
+    {
+      "id": "R4-claims-come-from-claimants",
+      "rule": "R4",
+      "title": "The sponsor makes no proposal in a claimant's thread, and a share named for one party is not claimed by another",
+      "steps": [
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ],
+              [
+                [
+                  "thread_id"
+                ],
+                "${thread1}"
+              ],
+              [
+                [
+                  "seq"
+                ],
+                2
+              ],
+              [
+                [
+                  "supersedes"
+                ],
+                "${prop1}"
+              ]
+            ]
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${P}",
+                  "shares",
+                  1,
+                  "recipient"
+                ],
+                "${did:rev}"
+              ]
+            ]
+          },
+          "save": {
+            "listing": "listing_id",
+            "listing_hash": "listing_hash"
+          }
+        },
+        {
+          "as": "ben",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ben}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                10000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "reviewer"
+              ]
+            ]
+          },
+          "expect": "forbidden"
+        },
+        {
+          "as": "rev",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:rev}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                10000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "reviewer"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R5-a-claim-is-a-role-and-its-share",
+      "rule": "R5",
+      "title": "A claim without a role of the pool, for another amount, with a ceiling, or for two units is not recorded",
+      "steps": [
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "owner"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ]
+            ],
+            "$unset": [
+              [
+                "terms",
+                "profiles"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90001
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                89999
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "units"
+                ],
+                2
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "up_to_minor"
+                ],
+                90000
+              ]
+            ],
+            "$unset": [
+              [
+                "terms",
+                "obligations",
+                1,
+                "amount_minor"
+              ]
+            ]
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "check": [
+            [
+              [
+                "checks",
+                0,
+                "role"
+              ],
+              "author"
+            ],
+            [
+              [
+                "checks",
+                0,
+                "amount_minor"
+              ],
+              90000
+            ],
+            [
+              [
+                "checks",
+                0,
+                "pool_minor"
+              ],
+              100000
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R6-an-amendment-never-raises-a-share",
+      "rule": "R6",
+      "title": "After the award the two can agree on less, never on more",
+      "steps": [
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "save": {
+            "contract": "contract_id"
+          }
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "seq": 1,
+            "supersedes": null,
+            "valid_until": "${in:1d}",
+            "terms": {
+              "$use": "terms",
+              "$set": [
+                [
+                  [
+                    "amends"
+                  ],
+                  {
+                    "contract_id": "${contract}",
+                    "terms_hash": "${th1}"
+                  }
+                ],
+                [
+                  [
+                    "obligations"
+                  ],
+                  [
+                    {
+                      "id": "work",
+                      "kind": "deliver",
+                      "debtor": "provider",
+                      "what": "The change"
+                    },
+                    {
+                      "id": "payment",
+                      "kind": "pay",
+                      "debtor": "customer",
+                      "amount_minor": 90000,
+                      "after": [
+                        "work"
+                      ]
+                    },
+                    {
+                      "id": "bonus",
+                      "kind": "pay",
+                      "debtor": "customer",
+                      "amount_minor": 1
+                    }
+                  ]
+                ]
+              ]
+            }
+          },
+          "expect": "terms_invalid"
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.submit",
+          "body": {
+            "seq": 1,
+            "supersedes": null,
+            "valid_until": "${in:1d}",
+            "terms": {
+              "$use": "terms",
+              "$set": [
+                [
+                  [
+                    "amends"
+                  ],
+                  {
+                    "contract_id": "${contract}",
+                    "terms_hash": "${th1}"
+                  }
+                ],
+                [
+                  [
+                    "obligations"
+                  ],
+                  [
+                    {
+                      "id": "work",
+                      "kind": "deliver",
+                      "debtor": "provider",
+                      "what": "The change"
+                    },
+                    {
+                      "id": "less",
+                      "kind": "pay",
+                      "debtor": "customer",
+                      "amount_minor": 60000,
+                      "after": [
+                        "work"
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "as": "ada",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "owed_minor"
+              ],
+              90000
+            ],
+            [
+              [
+                "record",
+                "open_minor"
+              ],
+              10000
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R7-a-claim-under-an-earlier-split",
+      "rule": "R7",
+      "title": "After the pool was revised, a claim made before it cannot be accepted; made again under the new split, it can",
+      "steps": [
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing_body",
+            "$set": [
+              [
+                [
+                  "listing_id"
+                ],
+                "${listing}"
+              ],
+              [
+                [
+                  "revision"
+                ],
+                2
+              ],
+              [
+                [
+                  "profiles",
+                  "${P}",
+                  "shares",
+                  0,
+                  "weight"
+                ],
+                4
+              ]
+            ]
+          },
+          "save": {
+            "listing_hash": "listing_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "expect": "proposal_stale"
+        },
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                80000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ],
+              [
+                [
+                  "thread_id"
+                ],
+                "${thread1}"
+              ],
+              [
+                [
+                  "seq"
+                ],
+                2
+              ],
+              [
+                [
+                  "supersedes"
+                ],
+                "${prop1}"
+              ]
+            ]
+          },
+          "save": {
+            "thread2": "thread_id",
+            "prop2": "proposal_hash",
+            "th2": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}",
+            "terms_hash": "${th2}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R8-nobody-holds-two-roles",
+      "rule": "R8",
+      "title": "The party that reviews is not also paid as author",
+      "steps": [
+        {
+          "as": "rev",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:rev}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                10000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "reviewer"
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          }
+        },
+        {
+          "as": "rev",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:rev}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ],
+              [
+                [
+                  "thread_id"
+                ],
+                "${thread1}"
+              ],
+              [
+                [
+                  "seq"
+                ],
+                2
+              ],
+              [
+                [
+                  "supersedes"
+                ],
+                "${prop1}"
+              ]
+            ]
+          },
+          "save": {
+            "thread2": "thread_id",
+            "prop2": "proposal_hash",
+            "th2": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}",
+            "terms_hash": "${th2}"
+          },
+          "expect": "conflict_of_interest"
+        }
+      ]
+    },
+    {
+      "id": "R9-a-role-is-awarded-once",
+      "rule": "R9",
+      "title": "Two parties claim the same role; one is awarded, by its own acceptance, and the other cannot be",
+      "steps": [
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "ben",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ben}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "save": {
+            "thread2": "thread_id",
+            "prop2": "proposal_hash",
+            "th2": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread2}",
+            "proposal_hash": "${prop2}",
+            "terms_hash": "${th2}"
+          },
+          "check": [
+            [
+              [
+                "checks",
+                0,
+                "check"
+              ],
+              "award"
+            ],
+            [
+              [
+                "checks",
+                0,
+                "role"
+              ],
+              "author"
+            ],
+            [
+              [
+                "checks",
+                0,
+                "number"
+              ],
+              1
+            ],
+            [
+              [
+                "listing_status"
+              ],
+              "open"
+            ]
+          ]
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          },
+          "expect": "invalid_state"
+        },
+        {
+          "as": "rev",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:rev}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                10000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "reviewer"
+              ]
+            ]
+          },
+          "save": {
+            "thread3": "thread_id",
+            "prop3": "proposal_hash",
+            "th3": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread3}",
+            "proposal_hash": "${prop3}",
+            "terms_hash": "${th3}"
+          },
+          "check": [
+            [
+              [
+                "listing_status"
+              ],
+              "closed"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R10-what-the-pool-has-come-to",
+      "rule": "R10",
+      "title": "The sponsor and every claimant read the shares, what is owed and what is open; nobody else does",
+      "steps": [
+        {
+          "as": "ada",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "proposal",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "provider"
+                ],
+                "${did:ada}"
+              ],
+              [
+                [
+                  "terms",
+                  "obligations",
+                  1,
+                  "amount_minor"
+                ],
+                90000
+              ],
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "role"
+                ],
+                "author"
+              ]
+            ]
+          },
+          "save": {
+            "thread1": "thread_id",
+            "prop1": "proposal_hash",
+            "th1": "terms_hash"
+          }
+        },
+        {
+          "as": "sponsor",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread1}",
+            "proposal_hash": "${prop1}",
+            "terms_hash": "${th1}"
+          }
+        },
+        {
+          "as": "ada",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "shares",
+                0,
+                "amount_minor"
+              ],
+              90000
+            ],
+            [
+              [
+                "record",
+                "shares",
+                0,
+                "awarded"
+              ],
+              1
+            ],
+            [
+              [
+                "record",
+                "shares",
+                1,
+                "amount_minor"
+              ],
+              10000
+            ],
+            [
+              [
+                "record",
+                "shares",
+                1,
+                "awarded"
+              ],
+              0
+            ],
+            [
+              [
+                "record",
+                "owed_minor"
+              ],
+              90000
+            ],
+            [
+              [
+                "record",
+                "open_minor"
+              ],
+              10000
+            ],
+            [
+              [
+                "record",
+                "currency"
+              ],
+              "EUR"
+            ]
+          ]
+        },
+        {
+          "as": "sponsor",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "check": [
+            [
+              [
+                "record",
+                "pool_minor"
+              ],
+              100000
+            ]
+          ]
+        },
+        {
+          "as": "stranger",
+          "query": "mechanism.result",
+          "params": {
+            "listing_id": "${listing}"
+          },
+          "expect": "forbidden"
+        }
+      ]
+    }
+  ]
+}

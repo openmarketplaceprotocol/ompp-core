@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/example-profiles/first-recorded/0.1",
+  "title": "Example mechanism profile (schema)",
+  "$defs": {
+    "listing": {
+      "type": "object",
+      "required": [
+        "closes_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "closes_at": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+        }
+      }
+    }
+  }
+}

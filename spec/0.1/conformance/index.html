@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conformance – Open Marketplace Protocol</title>
+<meta name="description" content="How an implementation of the Open Marketplace Protocol is checked: an independent client, test vectors, and case files any node can be played against.">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="icon" href="../../../assets/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<p class="status" role="note">Draft 0.1. A demonstration in code, not hardened, and not a marketplace: every person, firm and document in it is made up, and no money can move.</p>
+<header class="site">
+<a class="name" href="../../../index.html"><img src="../../../assets/icon.svg" alt="" width="28" height="28">Open Marketplace Protocol</a>
+<nav aria-label="Site"><ul><li><a href="../">Specification</a></li><li><a href="../../../schemas/0.1/">Schemas</a></li><li><a href="../../../profiles/">Profiles</a></li><li><a href="./" aria-current="page">Conformance</a></li><li><a href="../../../security/">Security</a></li><li><a href="https://github.com/openmarketplaceprotocol/ompp-core">Source</a></li></ul></nav>
+</header>
+<div class="frame">
+<main id="main">
+<h1 id="conformance-material">Conformance material</h1>
+<p>Three things let an implementer check an implementation against the specification without
+reading the reference node's code.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Test vectors</td>
+<td><code>spec/test-vectors/vectors.json</code></td>
+<td>Canonical form, hashes, keys, signatures, derived identifiers</td>
+</tr>
+<tr>
+<td>Schema corpus</td>
+<td><code>spec/test-vectors/schema-corpus.json</code></td>
+<td>Valid and invalid documents per schema</td>
+</tr>
+<tr>
+<td>Case files</td>
+<td><code>conformance/cases/*.json</code> for core; <code>cases.json</code> in every profile directory, wherever the profile is published</td>
+<td>Behaviour of a host: which messages it records and which it refuses, with which error, and what the contract record says afterwards</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case file</th>
+<th>About</th>
+<th>Covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conformance/cases/contracts.json</code></td>
+<td>Specification §8.5 and §9</td>
+<td>Obligations and their order, delivering and reviewing, acceptance by lapse, paying, cancellation, amendments, notices</td>
+</tr>
+<tr>
+<td><code>conformance/cases/addressed.json</code></td>
+<td>Specification §7.7</td>
+<td>Listings addressed to named parties: who sees them, what everybody else is told, withdrawing an invitation</td>
+</tr>
+<tr>
+<td><code>conformance/cases/inquiries.json</code></td>
+<td>Specification §7.8</td>
+<td>Questions that bind nobody: who can be asked, who can read them, what the host refuses</td>
+</tr>
+<tr>
+<td><code>conformance/cases/payout.json</code></td>
+<td>Specification §9.6</td>
+<td>Where and in what a party is paid out: what a rail refuses before anything binds, the provider's receipt with rate and fee. Skipped on a node without the mock provider rail</td>
+</tr>
+<tr>
+<td><code>conformance/cases/mandates.json</code></td>
+<td>Specification §6</td>
+<td>What an agent can and cannot do to a contract: scopes, lifetime of a proposal, spending limits, payment before delivery</td>
+</tr>
+<tr>
+<td><code>&lt;name&gt;/&lt;version&gt;/cases.json</code> of a profile</td>
+<td>That profile, in its own package</td>
+<td>Its vocabulary and every rule its manifest declares. Skipped on a node that does not offer it</td>
+</tr>
+<tr>
+<td><code>spec/example-profiles/&lt;name&gt;/0.1/cases.json</code></td>
+<td>The four example profiles of this repository</td>
+<td>Specification §10: a vocabulary, rules on a proposal and on a delivery, a restricting profile (§10.4), a mechanism (§10.7). Skipped on a node that does not offer them</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>wire_client.py</code> in this directory is a client written from the specification (Python
+standard library, its own Ed25519 and canonical JSON, no code shared with the reference
+node). It checks the vectors, performs a complete cross-node exchange, then a second one with a
+payout in another currency if node A offers the mock provider rail, and plays case files:</p>
+<pre><code class="language-bash">python3 conformance/wire_client.py --vectors spec/test-vectors/vectors.json
+python3 conformance/wire_client.py --customer-node &lt;URL A&gt; --provider-node &lt;URL B&gt;
+python3 conformance/wire_client.py --node &lt;URL&gt; --cases conformance/cases/*.json spec/example-profiles/*/*/cases.json
+</code></pre>
+<ul>
+<li><code>--vectors</code> reproduces every canonical form, hash, key and signature, recomputes every
+derived identifier from the signed objects (specification Appendix A), and checks that the
+signed objects belong to one exchange.</li>
+<li><code>--customer-node</code> and <code>--provider-node</code> name two nodes that peer with each other; node A
+must offer the example profile <code>stated/0.1</code> (<code>spec/example-profiles</code>), under which the
+exchange runs. The client publishes a request on A, finds it
+on B, and takes a contract with two milestones and instalments from offer to completion: an
+acceptance by lapse, an amendment, a notice by an agent, a signed statement and three
+payments on the simulated rail. It then verifies the contract record as specification §9.2
+describes, without trusting the host. It prints one line per check and the number of
+checks; <code>--json &lt;file&gt;</code> writes the checks and the ledger of acknowledgements.</li>
+<li><code>--cases</code> plays case files against one node, prints one line per case, and exits with
+status 1 if a case fails.</li>
+</ul>
+<p>The reference node's own test suite has a second, independently written runner for the same
+case files (<code>test/case-runner.js</code>). Both must agree: <code>test/profile-cases.test.js</code> plays every
+case file with both, and holds a set of cases that must fail, for whoever writes a third.</p>
+<p>All persons, documents and credentials in this material are synthetic, and no money moves:
+the only rail is simulated. Passing it is no certification (specification §18).</p>
+<h2 id="case-file-format-ompp-cases01">Case file format <code>ompp-cases/0.1</code></h2>
+<p>A case file is JSON. It describes actors, a setup, and cases. A runner plays each case against
+one node over the HTTP binding with <strong>fresh keys for every case</strong>, so cases never influence
+each other, and compares each answer with what the file expects. A case file contains no code.</p>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;ompp-cases/0.1&quot;,
+  &quot;about&quot;: &quot;&lt;identifier of what is tested: a profile, or the specification&gt;&quot;,
+  &quot;note&quot;: &quot;&lt;free text&gt;&quot;,
+  &quot;requires&quot;: { &quot;profiles&quot;: [&quot;&lt;profile the node must offer&gt;&quot;], &quot;rails&quot;: [&quot;&lt;rail the node must offer&gt;&quot;] },
+  &quot;actors&quot;: { &quot;owner&quot;: {}, &quot;agent&quot;: { &quot;agent_of&quot;: &quot;owner&quot;, &quot;scopes&quot;: [&quot;read&quot;], &quot;limits&quot;: {} } },
+  &quot;define&quot;: { &quot;&lt;name&gt;&quot;: &quot;&lt;any JSON value, may contain placeholders&gt;&quot; },
+  &quot;setup&quot;: [ &quot;&lt;step&gt;&quot;, &quot;...&quot; ],
+  &quot;cases&quot;: [ { &quot;id&quot;: &quot;...&quot;, &quot;rule&quot;: &quot;R1&quot;, &quot;title&quot;: &quot;...&quot;, &quot;steps&quot;: [ &quot;&lt;step&gt;&quot; ] } ]
+}
+</code></pre>
+<ul>
+<li><code>requires</code> is optional. If the node's descriptor does not list every profile and every
+rail under <code>requires</code>, the file is skipped.</li>
+<li>An actor is a new key. An actor with <code>agent_of</code> acts under a mandate that the named actor
+signs for it, with the given <code>scopes</code> and optional <code>limits</code>. The mandate is valid from the
+start of the case (runners date it a few seconds earlier, to allow for clocks that differ)
+for <strong>30 days</strong>. Proposals in case files are therefore valid for less than 30 days, unless
+the case is about a proposal that outlives its mandate.</li>
+<li><code>rule</code> says what the case is about: a rule of the profile (<code>R6</code>) or a section of the
+specification (<code>§9.7</code>). It is for readers and for tools that check coverage; runners ignore
+it. Every rule a profile manifest declares has at least one case that names it.</li>
+<li>For each case the runner plays <code>setup</code>, then the case's <code>steps</code>, and stops at the first
+step that does not go as the file says.</li>
+</ul>
+<h3 id="steps">Steps</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{ &quot;as&quot;: A, &quot;send&quot;: T, &quot;body&quot;: B, &quot;sidecar&quot;?: S, &quot;expect&quot;?: E, &quot;save&quot;?: {...}, &quot;check&quot;?: [...] }</code></td>
+<td>Actor A sends a message of type T. <code>expect</code> is <code>&quot;recorded&quot;</code> (default) or the error code of the expected rejection. <code>save</code> copies members of the receipt's <code>result</code> into variables: <code>{ &quot;var&quot;: &quot;member&quot; }</code>. <code>check</code> compares values in the receipt's <code>result</code>. <code>save</code> and <code>check</code> need a recorded message</td>
+</tr>
+<tr>
+<td><code>{ &quot;as&quot;: A, &quot;query&quot;: Q, &quot;params&quot;?: P, &quot;expect&quot;?: E, &quot;check&quot;?: [...], &quot;wait&quot;?: true }</code></td>
+<td>Actor A sends query Q. <code>check</code> compares values in the result. With <code>wait</code>, the runner repeats the query, at least twice a second, until the outcome is the expected one and every check holds, and fails after 10 seconds: for what a host does by itself after it answered, such as recording the report of a rail (specification §9.6), and for what only time brings, such as the close of an auction</td>
+</tr>
+<tr>
+<td><code>{ &quot;run&quot;: &quot;&lt;name&gt;&quot;, &quot;with&quot;?: { &quot;&lt;var&gt;&quot;: &lt;value&gt; } }</code></td>
+<td>Plays the list of steps defined under that name. <code>with</code> first sets variables, each value resolved in the order written; they stay set for the rest of the case</td>
+</tr>
+</tbody>
+</table></div>
+<p>The runner MUST verify the signature of the node descriptor, and that every receipt is signed
+by the node and, for a recorded message, cites the hash of the envelope it sent.</p>
+<h3 id="checks">Checks</h3>
+<p><code>check</code> is a list of <code>[path, value]</code>. A path is a list of member names and list indexes, read
+from the result. One more kind of element is allowed in the path of a check: an object such as
+<code>{ &quot;id&quot;: &quot;work&quot; }</code> selects the first element of a list whose members have these values, so
+that a case does not depend on the order in which a host lists things.</p>
+<pre><code class="language-json">&quot;check&quot;: [ [[&quot;status&quot;], &quot;active&quot;], [[&quot;obligations&quot;, { &quot;id&quot;: &quot;work&quot; }, &quot;state&quot;], &quot;accepted&quot;] ]
+</code></pre>
+<p>A check holds if the value at the path exists and equals the expected value as JSON: <code>1</code> is
+not <code>true</code>, <code>null</code> is a value and not an absence, and the members of an object may be in any
+order. Placeholders are resolved in paths and in expected values.</p>
+<h3 id="placeholders">Placeholders</h3>
+<p>A string that consists of one placeholder is replaced by its value with its type; inside a
+longer string a text or a number is inserted as text. Placeholders are also resolved in object
+keys.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Placeholder</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>${did:&lt;actor&gt;}</code></td>
+<td>DID of that actor's key</td>
+</tr>
+<tr>
+<td><code>${node}</code></td>
+<td>DID of the node under test</td>
+</tr>
+<tr>
+<td><code>${in:&lt;n&gt;d}</code>, <code>${in:&lt;n&gt;h}</code>, <code>${in:&lt;n&gt;s}</code></td>
+<td>A time n days, hours or seconds from the moment it is resolved; n is a whole number written in digits</td>
+</tr>
+<tr>
+<td><code>${sha256:&lt;name&gt;}</code>, <code>${size:&lt;name&gt;}</code>, <code>${b64:&lt;name&gt;}</code></td>
+<td>Hash, byte length and base64 of the UTF-8 text defined under that name</td>
+</tr>
+<tr>
+<td><code>${&lt;name&gt;}</code></td>
+<td>A variable (saved from a receipt, or set by <code>with</code>), otherwise the value defined under that name, resolved when used</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="variations">Variations</h3>
+<p><code>{ &quot;$use&quot;: &quot;&lt;name&gt;&quot;, &quot;$set&quot;: [[path, value], ...], &quot;$unset&quot;: [path, ...] }</code> takes the value of
+that name (as <code>${&lt;name&gt;}</code> would), then applies every <code>$set</code> and then every <code>$unset</code>. <code>$set</code>
+sets a member of an object, or replaces an existing element of a list; <code>$unset</code> removes a
+member of an object. This is how a case states &quot;the same terms, except …&quot;, and how an
+amendment is written: the terms of the contract, with <code>amends</code> set and the obligations
+changed.</p>
+<p>A case that expects a refusal SHOULD differ in one thing from a message that another case
+shows to be recorded, so that the refusal can only be for the reason the case names.</p>
+<h2 id="the-case-files-of-the-core">The case files of the core</h2>
+<p>Served here unchanged. The cases of a profile are next to that profile.</p>
+<div class="table-wrap"><table class="files"><thead><tr><th>File</th><th>What it is</th><th>Bytes</th><th>SHA-256</th></tr></thead><tbody><tr><td><a href="cases/addressed.json">addressed.json</a></td><td>6 cases</td><td class="num">9,689</td><td><code class="hash">61a11f6a04b2084c3543daadbc5a5d994a652150c93f1d94b5287e8fe4c809d1</code></td></tr><tr><td><a href="cases/contracts.json">contracts.json</a></td><td>55 cases</td><td class="num">49,997</td><td><code class="hash">70cbe30798a0ef09a9645480d3d906ca0cd48654d418d8cfc8a0c6c61a57e935</code></td></tr><tr><td><a href="cases/inquiries.json">inquiries.json</a></td><td>10 cases</td><td class="num">12,557</td><td><code class="hash">83ab85e437ba7c03f789589f222761fca069c2ee646f00aa411df72309d4d609</code></td></tr><tr><td><a href="cases/mandates.json">mandates.json</a></td><td>15 cases</td><td class="num">17,590</td><td><code class="hash">0403897430ae7dca64d2ec1a2a18831b0dd5db45f736d899bec1cd5a50fab9d7</code></td></tr><tr><td><a href="cases/payout.json">payout.json</a></td><td>5 cases</td><td class="num">15,257</td><td><code class="hash">27d8fbbd9af6ef9dfdffefdabd69a34a18797568c2d5311ba3ca9186ab71f109</code></td></tr></tbody></table></div></main>
+</div>
+<footer class="site">
+<p>MIT licence: <a href="../../../licence/">the text</a>. Source: <a href="https://github.com/openmarketplaceprotocol/ompp-core">ompp-core</a> and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles">ompp-profiles</a>.</p>
+<p>This site is made from commit <a href="https://github.com/openmarketplaceprotocol/ompp-core/commit/47d9159a265c260e6c2097b722c8f2be4e5678c8"><code>47d9159a265c</code></a> of the core and <a href="https://github.com/openmarketplaceprotocol/ompp-profiles/commit/7484cfdee50aa71e274cf5fd3e7c58452afb524a"><code>7484cfdee50a</code></a> of the profiles. It runs no script, sets no cookie and loads nothing from anywhere else.</p>
+</footer>
+</body>
+</html>
