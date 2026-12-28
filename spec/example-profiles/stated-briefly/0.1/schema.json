@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/example-profiles/stated-briefly/0.1",
+  "title": "Example restricting profile (schema). Each part is applied to the data of the base profile; it can only narrow what the base accepts.",
+  "$defs": {
+    "terms": {
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "array",
+          "maxItems": 1
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "statement": {
+          "type": "object",
+          "required": [
+            "note"
+          ]
+        }
+      }
+    }
+  }
+}

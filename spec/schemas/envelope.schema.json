@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/envelope.schema.json",
+  "title": "OMPP 0.1 message envelope",
+  "type": "object",
+  "required": ["ompp", "object", "id", "type", "from", "aud", "created_at", "expires_at", "body", "sig"],
+  "additionalProperties": false,
+  "properties": {
+    "ompp": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/version" },
+    "object": { "const": "message" },
+    "id": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id" },
+    "type": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$", "maxLength": 64 },
+    "from": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did" },
+    "on_behalf_of": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did" },
+    "mandate": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/mandate.schema.json" },
+    "aud": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did" },
+    "created_at": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time" },
+    "expires_at": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time" },
+    "body": { "type": "object" },
+    "sig": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/sig" }
+  }
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMPP node</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1b1f23; --muted:#5b6470; --line:#d9dee4; --bg:#fbfbfa; --card:#fff; --accent:#0b6e4f; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6e8ea; --muted:#9aa3ad; --line:#2b3138; --bg:#14171a; --card:#1b1f23; --accent:#4cc79b; } }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:960px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:16px; margin:28px 0 8px; }
+  .muted { color:var(--muted); } code { font:13px ui-monospace, monospace; word-break:break-all; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .tag { display:inline-block; padding:1px 7px; border:1px solid var(--line); border-radius:10px; font-size:12px; }
+  .offer { color:var(--accent); border-color:var(--accent); }
+  a { color:var(--accent); }
+  .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="name">OMPP node</h1>
+  <div class="muted" id="desc"></div>
+  <p><span class="muted">Node identity</span><br><code id="did"></code></p>
+  <p class="muted">This page shows only what this node serves publicly without authentication. Private sections, proposals and contracts are never listed here.
+  Machine endpoints: <a href="/.well-known/ompp">descriptor</a> · <a href="/ompp/v0/listings">listings</a> · <a href="/ompp/v0/feed">feed</a> · <a href="/ompp/v0/schemas">schemas</a> · <a href="/ompp/v0/openapi.json">OpenAPI</a></p>
+  <h2>Listings <span class="muted" id="count"></span></h2>
+  <table><thead><tr><th>Side</th><th>Title</th><th>Category</th><th class="num">Price</th><th class="num">Units</th><th>Hosted by</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = (p) => p ? new Intl.NumberFormat(undefined, { style: 'currency', currency: p.currency }).format(p.amount_minor / 100) : '–';
+(async () => {
+  const d = await (await fetch('/.well-known/ompp')).json();
+  document.title = d.name + ' · OMPP node';
+  document.getElementById('name').textContent = d.name;
+  document.getElementById('desc').textContent = d.description || '';
+  document.getElementById('did').textContent = d.node;
+  const l = await (await fetch('/ompp/v0/listings?scope=network&status=open')).json();
+  document.getElementById('count').textContent = '(' + l.count + ' open, including indexed peers)';
+  document.getElementById('rows').innerHTML = l.items.map((i) => `<tr>
+    <td><span class="tag ${i.summary.side}">${i.summary.side}</span></td>
+    <td><strong>${esc(i.summary.title)}</strong><br><span class="muted">${esc(i.summary.summary).slice(0, 160)}</span></td>
+    <td>${esc(i.summary.category)}</td><td class="num">${money(i.summary.price)}</td>
+    <td class="num">${i.summary.units_available} / ${i.summary.units_total}</td>
+    <td>${esc(i.host.name)}${i.origin === 'peer' ? ' <span class="tag">peer</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No open listings.</td></tr>';
+})();
+</script>
+</body>
+</html>

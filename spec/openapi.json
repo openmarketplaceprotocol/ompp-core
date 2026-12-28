@@ -1,0 +1,619 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Open Marketplace Protocol, HTTP binding",
+    "version": "0.1.0",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "summary": "HTTP+JSON binding of OMPP 0.1 as served by the reference node.",
+    "description": "Normative text: spec/ompp-0.1.md. Every state change and every private read is one signed envelope posted to /ompp/v0/messages or /ompp/v0/query. Public discovery is plain GET. There are no accounts, cookies or bearer tokens in the protocol: the signature in the envelope is the authentication."
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4101",
+      "description": "local reference node (example)"
+    }
+  ],
+  "paths": {
+    "/.well-known/ompp": {
+      "get": {
+        "operationId": "getNodeDescriptor",
+        "summary": "Signed node descriptor",
+        "responses": {
+          "200": {
+            "description": "The node's identity, endpoints, supported profiles, rails and policies, signed by the node key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/node.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ompp/v0/listings": {
+      "get": {
+        "operationId": "searchListings",
+        "summary": "Public search over this node's listings and its index of peers",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "network",
+                "local"
+              ],
+              "default": "network"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "All words must occur in title, summary, category or area."
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "offer",
+                "request"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact category or a prefix of it up to a dot."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "open",
+                "closed",
+                "withdrawn",
+                "expired",
+                "any"
+              ],
+              "default": "open"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "host",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching listings. Each item carries the host-signed status record with the owner-signed listing inside.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "node",
+                    "count",
+                    "items"
+                  ],
+                  "properties": {
+                    "node": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ListingItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ompp/v0/listings/{listing_id}": {
+      "get": {
+        "operationId": "getListing",
+        "summary": "One listing hosted on this node",
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The listing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such listing on this node.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ompp/v0/feed": {
+      "get": {
+        "operationId": "getFeed",
+        "summary": "Change feed of this node's own listings, for peers and indexes",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            },
+            "description": "Return listings whose status record changed after this cursor."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "default": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed status records in cursor order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "node",
+                    "items",
+                    "next",
+                    "head"
+                  ],
+                  "properties": {
+                    "node": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "schemas/listing-status.schema.json"
+                      }
+                    },
+                    "next": {
+                      "type": "integer"
+                    },
+                    "head": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ompp/v0/messages": {
+      "post": {
+        "operationId": "postMessage",
+        "summary": "Submit one signed message",
+        "description": "If `envelope.aud` is this node, the message is validated and, if valid, recorded; the answer is this node's signed receipt. If `aud` is another node and the sender is registered here, this node relays it: the answer is the addressed node's receipt (relay.status = delivered) or HTTP 202 without a receipt (relay.status = queued). A receipt with status `recorded` means the node recorded the message. It does not mean that any other party agreed to anything.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "envelope"
+                ],
+                "properties": {
+                  "envelope": {
+                    "$ref": "schemas/envelope.schema.json"
+                  },
+                  "sidecar": {
+                    "type": "object",
+                    "description": "Material that must not be part of the signed public message: `private` (private section of a listing, bound by private_commitment) or `content_b64` (document bytes for blob.put, bound by body.hash).",
+                    "properties": {
+                      "private": {
+                        "type": "object"
+                      },
+                      "content_b64": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded, or an identical message was recorded before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted by the relay and queued; the addressed node has not seen it yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Rejected. The body carries a signed receipt with status `rejected` and an error code (spec §11), except for unparseable JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ompp/v0/query": {
+      "post": {
+        "operationId": "postQuery",
+        "summary": "Authenticated read",
+        "description": "A signed envelope of type `query`. Changes nothing and is not recorded. Queries addressed to another node are passed through for registered participants but never queued.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "envelope"
+                ],
+                "properties": {
+                  "envelope": {
+                    "$ref": "schemas/envelope.schema.json"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result. Its shape depends on body.q (spec §13.3).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "result"
+                  ],
+                  "properties": {
+                    "result": {
+                      "type": "object"
+                    },
+                    "relay": {
+                      "$ref": "#/components/schemas/RelayStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ompp/v0/schemas": {
+      "get": {
+        "operationId": "listSchemas",
+        "summary": "Names of the JSON Schema files this node validates against",
+        "responses": {
+          "200": {
+            "description": "File names.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "schemas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ompp/v0/schemas/{file}": {
+      "get": {
+        "operationId": "getSchema",
+        "summary": "One JSON Schema file",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The schema.",
+            "content": {
+              "application/schema+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ompp/v0/openapi.json": {
+      "get": {
+        "operationId": "getOpenApi",
+        "summary": "This document",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "MessageResponse": {
+        "type": "object",
+        "properties": {
+          "receipt": {
+            "$ref": "schemas/receipt.schema.json"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "true when this exact message was recorded before and the stored receipt is returned"
+          },
+          "relay": {
+            "$ref": "#/components/schemas/RelayStatus"
+          }
+        }
+      },
+      "ListingItem": {
+        "type": "object",
+        "required": [
+          "host",
+          "origin",
+          "summary",
+          "record"
+        ],
+        "properties": {
+          "host": {
+            "type": "object",
+            "required": [
+              "did",
+              "url",
+              "name"
+            ],
+            "properties": {
+              "did": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "origin": {
+            "enum": [
+              "local",
+              "peer"
+            ]
+          },
+          "fetched_at": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "description": "Flat, non-normative convenience view derived only from the signed record."
+          },
+          "record": {
+            "$ref": "schemas/listing-status.schema.json"
+          }
+        }
+      },
+      "RelayStatus": {
+        "type": "object",
+        "required": [
+          "status",
+          "via"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "delivered",
+              "queued",
+              "expired",
+              "refused"
+            ]
+          },
+          "via": {
+            "type": "string",
+            "description": "DID of the relaying node"
+          },
+          "to": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "enqueued_at": {
+            "type": "string"
+          },
+          "done_at": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

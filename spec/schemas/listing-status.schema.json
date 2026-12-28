@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/listing-status.schema.json",
+  "title": "OMPP 0.1 listing status record: a host node's signed statement about one listing",
+  "type": "object",
+  "required": ["ompp", "object", "node", "listing_id", "listing_hash", "revision", "owner", "status", "units_available", "updated_seq", "as_of", "envelope", "sig"],
+  "additionalProperties": false,
+  "properties": {
+    "ompp": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/version" },
+    "object": { "const": "listing-status" },
+    "node": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did" },
+    "listing_id": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id" },
+    "listing_hash": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "owner": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did" },
+    "status": { "enum": ["open", "closed", "withdrawn", "expired"] },
+    "units_available": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint" },
+    "links_checked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rel", "result"],
+        "additionalProperties": false,
+        "properties": {
+          "rel": { "type": "string" },
+          "target_id": { "type": "string" },
+          "result": { "enum": ["verified", "unverified-remote"] }
+        }
+      }
+    },
+    "updated_seq": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint" },
+    "as_of": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time" },
+    "envelope": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/envelope.schema.json" },
+    "sig": { "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/sig" }
+  }
+}

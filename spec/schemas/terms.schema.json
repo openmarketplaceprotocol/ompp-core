@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json",
+  "title": "OMPP 0.1 terms: the complete, self-contained content of a proposal and of the contract revision formed from it",
+  "type": "object",
+  "required": [
+    "provider",
+    "customer",
+    "title",
+    "units",
+    "currency",
+    "rail",
+    "obligations",
+    "cancellation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "provider": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "customer": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "units": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "rail": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9+.-]*:[\\x21-\\x7e]{1,200}$"
+    },
+    "obligations": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation"
+      }
+    },
+    "cancellation": {
+      "type": "object",
+      "required": [
+        "by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "enum": [
+            "none",
+            "either",
+            "provider",
+            "customer"
+          ]
+        },
+        "until": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+        }
+      }
+    },
+    "amends": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "terms_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+        },
+        "terms_hash": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+        },
+        "accept_deliveries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+          }
+        }
+      }
+    },
+    "profiles": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/profiles"
+    },
+    "critical": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/critical"
+    },
+    "links": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/links"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/document"
+      }
+    },
+    "payout": {
+      "title": "Per party that is paid: where and in what. Absent: in the currency of the contract.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/payout"
+        },
+        "customer": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/payout"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "obligation_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+    },
+    "after": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+      }
+    },
+    "due": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "by"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "by": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "within_days"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "within_days": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 36500
+            }
+          }
+        }
+      ]
+    },
+    "obligation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "debtor",
+            "what"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation_id"
+            },
+            "debtor": {
+              "enum": [
+                "provider",
+                "customer"
+              ]
+            },
+            "after": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/after"
+            },
+            "due": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/due"
+            },
+            "kind": {
+              "const": "deliver"
+            },
+            "what": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "review_days": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3650
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "debtor",
+            "amount_minor"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation_id"
+            },
+            "debtor": {
+              "enum": [
+                "provider",
+                "customer"
+              ]
+            },
+            "after": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/after"
+            },
+            "due": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/due"
+            },
+            "kind": {
+              "const": "pay"
+            },
+            "what": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "amount_minor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "debtor",
+            "up_to_minor"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/obligation_id"
+            },
+            "debtor": {
+              "enum": [
+                "provider",
+                "customer"
+              ]
+            },
+            "after": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/after"
+            },
+            "due": {
+              "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/terms.schema.json#/$defs/due"
+            },
+            "kind": {
+              "const": "pay"
+            },
+            "what": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "up_to_minor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,275 @@
+{
+  "format": "ompp-cases/0.1",
+  "about": "https://openmarketplaceprotocol.org/example-profiles/labelled/0.1",
+  "note": "Conformance cases for the EXAMPLE vocabulary profile. A made-up thing and made-up parties; the only rail is simulated and moves no money.",
+  "requires": {
+    "profiles": [
+      "https://openmarketplaceprotocol.org/example-profiles/labelled/0.1"
+    ]
+  },
+  "actors": {
+    "seller": {},
+    "buyer": {}
+  },
+  "define": {
+    "P": "https://openmarketplaceprotocol.org/example-profiles/labelled/0.1",
+    "rail": "https://openmarketplaceprotocol.org/rails/simulated",
+    "listing": {
+      "revision": 1,
+      "side": "offer",
+      "category": "example.thing",
+      "title": "A made-up thing with a label",
+      "units_total": 3,
+      "valid_until": "${in:20d}",
+      "price": {
+        "currency": "EUR",
+        "amount_minor": 1200,
+        "kind": "fixed",
+        "per": "unit"
+      },
+      "profiles": {
+        "${P}": {
+          "colour": "green",
+          "weight_g": 250
+        }
+      }
+    },
+    "order": {
+      "listing_id": "${thing}",
+      "listing_hash": "${thing_hash}",
+      "seq": 1,
+      "supersedes": null,
+      "valid_until": "${in:3d}",
+      "terms": {
+        "provider": "${did:seller}",
+        "customer": "${did:buyer}",
+        "title": "One made-up thing",
+        "units": 1,
+        "currency": "EUR",
+        "rail": "${rail}",
+        "obligations": [
+          {
+            "id": "thing",
+            "kind": "deliver",
+            "debtor": "provider",
+            "what": "The made-up thing",
+            "due": {
+              "by": "${in:10d}"
+            }
+          },
+          {
+            "id": "payment",
+            "kind": "pay",
+            "debtor": "customer",
+            "amount_minor": 1200,
+            "after": [
+              "thing"
+            ]
+          }
+        ],
+        "cancellation": {
+          "by": "either"
+        },
+        "profiles": {
+          "${P}": {
+            "gift_wrapped": true
+          }
+        }
+      }
+    },
+    "publish": [
+      {
+        "as": "seller",
+        "send": "participant.register",
+        "body": {}
+      },
+      {
+        "as": "buyer",
+        "send": "participant.register",
+        "body": {}
+      },
+      {
+        "as": "seller",
+        "send": "listing.publish",
+        "body": "${listing}",
+        "save": {
+          "thing": "listing_id",
+          "thing_hash": "listing_hash"
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "vocabulary-is-carried",
+      "title": "A listing and terms with the vocabulary are recorded, and the contract says what was agreed",
+      "steps": [
+        {
+          "run": "publish"
+        },
+        {
+          "as": "buyer",
+          "send": "proposal.submit",
+          "body": "${order}",
+          "save": {
+            "thread": "thread_id",
+            "offer": "proposal_hash",
+            "terms_hash": "terms_hash"
+          }
+        },
+        {
+          "as": "seller",
+          "send": "proposal.accept",
+          "body": {
+            "thread_id": "${thread}",
+            "proposal_hash": "${offer}",
+            "terms_hash": "${terms_hash}"
+          },
+          "save": {
+            "contract": "contract_id"
+          }
+        },
+        {
+          "as": "buyer",
+          "query": "contract.get",
+          "params": {
+            "contract_id": "${contract}"
+          },
+          "check": [
+            [
+              [
+                "terms",
+                "profiles",
+                "${P}"
+              ],
+              {
+                "gift_wrapped": true
+              }
+            ],
+            [
+              [
+                "status"
+              ],
+              "active"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-colour-outside-the-list",
+      "title": "A colour the vocabulary does not know is refused",
+      "steps": [
+        {
+          "as": "seller",
+          "send": "participant.register",
+          "body": {}
+        },
+        {
+          "as": "seller",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${P}",
+                  "colour"
+                ],
+                "mauve"
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        }
+      ]
+    },
+    {
+      "id": "a-weight-as-text",
+      "title": "A weight given as text is refused",
+      "steps": [
+        {
+          "as": "seller",
+          "send": "participant.register",
+          "body": {}
+        },
+        {
+          "as": "seller",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${P}",
+                  "weight_g"
+                ],
+                "250"
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        }
+      ]
+    },
+    {
+      "id": "an-unknown-member",
+      "title": "A member the vocabulary does not define is refused",
+      "steps": [
+        {
+          "as": "seller",
+          "send": "participant.register",
+          "body": {}
+        },
+        {
+          "as": "seller",
+          "send": "listing.publish",
+          "body": {
+            "$use": "listing",
+            "$set": [
+              [
+                [
+                  "profiles",
+                  "${P}",
+                  "smell"
+                ],
+                "fresh"
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        }
+      ]
+    },
+    {
+      "id": "terms-are-checked-too",
+      "title": "In the terms of an order, a wrapping given as text is refused",
+      "steps": [
+        {
+          "run": "publish"
+        },
+        {
+          "as": "buyer",
+          "send": "proposal.submit",
+          "body": {
+            "$use": "order",
+            "$set": [
+              [
+                [
+                  "terms",
+                  "profiles",
+                  "${P}",
+                  "gift_wrapped"
+                ],
+                "yes"
+              ]
+            ]
+          },
+          "expect": "schema_invalid"
+        }
+      ]
+    }
+  ]
+}

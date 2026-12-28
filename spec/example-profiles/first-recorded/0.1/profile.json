@@ -1,0 +1,67 @@
+{
+  "id": "https://openmarketplaceprotocol.org/example-profiles/first-recorded/0.1",
+  "name": "first-recorded",
+  "version": "0.1",
+  "title": "EXAMPLE of a mechanism: proposals are sealed until a close, and after it only the one recorded first can be accepted. Invented to show and to test the mechanism; nobody should allocate anything this way.",
+  "kind": "mechanism",
+  "status": "example",
+  "parts": [
+    "listing"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "on": "listing.publish",
+      "error": "terms_invalid",
+      "summary": "closes_at is in the future and not after the listing ends"
+    },
+    {
+      "id": "R2",
+      "on": "listing.publish",
+      "error": "invalid_state",
+      "summary": "The listing is not revised once a proposal is on record"
+    },
+    {
+      "id": "R3",
+      "on": "proposal.submit",
+      "error": "forbidden",
+      "summary": "The owner of the listing makes no proposal on it"
+    },
+    {
+      "id": "R4",
+      "on": "proposal.submit",
+      "error": "invalid_state",
+      "summary": "No proposal for a new contract after the close"
+    },
+    {
+      "id": "R5",
+      "on": "read",
+      "error": "forbidden",
+      "summary": "Until the close a proposal is read by its author only"
+    },
+    {
+      "id": "R6",
+      "on": "proposal.accept",
+      "error": "forbidden",
+      "summary": "Only the proposal recorded first, of those that still stand, can be accepted"
+    },
+    {
+      "id": "R7",
+      "on": "proposal.withdraw",
+      "error": "invalid_state",
+      "summary": "After the close a proposal is not withdrawn"
+    },
+    {
+      "id": "R8",
+      "on": "read",
+      "error": "invalid_state",
+      "summary": "The result is stated after the close, not before"
+    },
+    {
+      "id": "R9",
+      "on": "proposal.decline",
+      "error": "forbidden",
+      "summary": "The proposal recorded first, of those that still stand, is not declined"
+    }
+  ]
+}

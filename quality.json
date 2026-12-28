@@ -1,0 +1,108 @@
+{
+  "note": "Floors for `npm run check`, measured on 2026-12-23. Critical files: no piece of them may be left that no test runs (scripts/untried.js); the figures here only repeat Node's report, which loses a branch now and then. The others: what was measured less half a point. Lowering a floor needs a reason in the commit.",
+  "measured_with": 24,
+  "critical": [
+    "src/core/canonical.js",
+    "src/core/envelope.js",
+    "src/core/http.js",
+    "src/core/keys.js",
+    "src/core/listing.js",
+    "src/core/money.js",
+    "src/core/payout.js",
+    "src/core/schema.js",
+    "src/node/engine.js",
+    "src/node/files.js",
+    "src/node/journal.js",
+    "src/node/node.js",
+    "src/node/rails.js",
+    "src/node/server.js",
+    "src/profiles/index.js",
+    "src/sdk/client.js"
+  ],
+  "coverage_floors": {
+    "all": {
+      "lines": 98.0,
+      "branches": 90.5
+    },
+    "src/core/canonical.js": {
+      "lines": 97,
+      "branches": 99
+    },
+    "src/core/envelope.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/core/errors.js": {
+      "lines": 100,
+      "branches": 74.5
+    },
+    "src/core/http.js": {
+      "lines": 99,
+      "branches": 90
+    },
+    "src/core/ids.js": {
+      "lines": 100,
+      "branches": 99.5
+    },
+    "src/core/keys.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/core/listing.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/core/money.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/core/payout.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/core/schema.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/node/cli.js": {
+      "lines": 94.0,
+      "branches": 20.5
+    },
+    "src/node/engine.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/node/files.js": {
+      "lines": 99,
+      "branches": 90
+    },
+    "src/node/journal.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/node/node.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/node/rails.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/node/server.js": {
+      "lines": 99,
+      "branches": 99
+    },
+    "src/profiles/index.js": {
+      "lines": 96.5,
+      "branches": 75.0
+    },
+    "src/profiles/interface.js": {
+      "lines": 100,
+      "branches": 100
+    },
+    "src/sdk/client.js": {
+      "lines": 99,
+      "branches": 99
+    }
+  }
+}

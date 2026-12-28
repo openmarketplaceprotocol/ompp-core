@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/mechanism-result.schema.json",
+  "title": "OMPP 0.1 mechanism result: what the host states a mechanism profile of a listing has come to, signed by the host (spec §10.7). Its other members are those the profile defines.",
+  "type": "object",
+  "required": [
+    "ompp",
+    "object",
+    "node",
+    "profile",
+    "listing_id",
+    "listing_hash",
+    "as_of",
+    "sig"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "ompp": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/version"
+    },
+    "object": {
+      "const": "mechanism-result"
+    },
+    "node": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "profile": {
+      "type": "string"
+    },
+    "listing_id": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/id"
+    },
+    "listing_hash": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+    },
+    "as_of": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+    },
+    "sig": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/sig"
+    }
+  }
+}

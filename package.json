@@ -1,0 +1,44 @@
+{
+  "name": "ompp-core",
+  "version": "0.1.0",
+  "description": "Open Marketplace Protocol (OMPP), the core: an MIT-licensed, self-hostable, agent-first protocol for offers and demand across independent marketplaces. Specification, schemas, test vectors, reference node and client. Holds no profile: profiles are packages of their own.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "exports": {
+    ".": "./src/sdk/client.js",
+    "./sdk": "./src/sdk/client.js",
+    "./node": "./src/node/node.js",
+    "./server": "./src/node/server.js",
+    "./profiles": "./src/profiles/index.js",
+    "./rules": "./src/profiles/interface.js",
+    "./testing": "./test/helpers.js",
+    "./testing/cases": "./test/case-runner.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ompp-node": "src/node/cli.js"
+  },
+  "scripts": {
+    "test": "node --max-old-space-size=256 --test --test-concurrency=1 --test-force-exit --test-timeout=120000 test/*.test.js",
+    "test:unit": "node --max-old-space-size=256 --test --test-concurrency=1 --test-force-exit test/unit-*.test.js",
+    "test:crosscheck": "python3 tools/crosscheck.py",
+    "smoke": "node scripts/smoke.js",
+    "release:check": "node scripts/release-check.js",
+    "vectors": "node scripts/make-vectors.js",
+    "lint": "eslint .",
+    "types": "tsc -p .",
+    "load": "node --max-old-space-size=256 scripts/load.js",
+    "check": "node scripts/check.js",
+    "mutate": "node scripts/mutate.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "typescript": "7.1.2"
+  }
+}

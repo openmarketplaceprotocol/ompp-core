@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "allowJs": true, "checkJs": true, "noEmit": true, "skipLibCheck": true,
+    "target": "es2024", "module": "nodenext", "moduleResolution": "nodenext", "lib": ["es2024"], "types": ["node"],
+    "strict": false, "noImplicitThis": false, "useUnknownInCatchVariables": false,
+    "noFallthroughCasesInSwitch": true, "noImplicitReturns": false, "allowUnreachableCode": false
+  },
+  "include": ["src/core/**/*.js", "src/node/**/*.js", "src/profiles/**/*.js", "src/sdk/**/*.js"]
+}

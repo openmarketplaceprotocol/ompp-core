@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/provider-receipt.schema.json",
+  "title": "OMPP 0.1 provider receipt: what the provider behind a rail reports about one instruction, signed with the provider's key (spec §9.6)",
+  "type": "object",
+  "required": [
+    "ompp",
+    "object",
+    "provider",
+    "rail",
+    "reference",
+    "instruction",
+    "status",
+    "simulated",
+    "charged",
+    "payee",
+    "fees",
+    "at",
+    "sig"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ompp": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/version"
+    },
+    "object": {
+      "const": "provider-receipt"
+    },
+    "provider": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "rail": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "instruction": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/hash"
+    },
+    "status": {
+      "enum": [
+        "paid",
+        "failed"
+      ]
+    },
+    "simulated": {
+      "type": "boolean"
+    },
+    "charged": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/money"
+    },
+    "payee": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "payout": {
+      "type": "object",
+      "required": [
+        "country",
+        "asset",
+        "amount_minor"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "country": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/country"
+        },
+        "asset": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/asset"
+        },
+        "amount_minor": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        }
+      }
+    },
+    "fx": {
+      "type": "object",
+      "required": [
+        "num",
+        "den",
+        "source",
+        "quoted_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "num": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "den": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "quoted_at": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+        }
+      }
+    },
+    "fees": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "amount_minor"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "amount_minor": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+          }
+        }
+      }
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "at": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+    },
+    "sig": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/sig"
+    }
+  }
+}

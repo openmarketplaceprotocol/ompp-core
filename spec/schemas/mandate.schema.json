@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmarketplaceprotocol.org/schemas/0.1/mandate.schema.json",
+  "title": "OMPP 0.1 mandate: a principal authorises an agent key",
+  "type": "object",
+  "required": [
+    "ompp",
+    "object",
+    "principal",
+    "agent",
+    "scopes",
+    "not_before",
+    "expires_at",
+    "sig"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ompp": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/version"
+    },
+    "object": {
+      "const": "mandate"
+    },
+    "principal": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "agent": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+    },
+    "scopes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "read",
+          "inquiry:write",
+          "listing:write",
+          "access:request",
+          "access:grant",
+          "proposal:write",
+          "proposal:accept",
+          "mechanism:award",
+          "contract:amend",
+          "contract:cancel",
+          "contract:notice",
+          "delivery:submit",
+          "delivery:review",
+          "settlement:instruct"
+        ]
+      }
+    },
+    "limits": {
+      "type": "object",
+      "required": [
+        "currency",
+        "max_per_contract_minor",
+        "max_total_minor"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "max_per_contract_minor": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        },
+        "max_total_minor": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        },
+        "max_unsecured_minor": {
+          "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/uint"
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/did"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/category"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        }
+      }
+    },
+    "not_before": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+    },
+    "expires_at": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/time"
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "sig": {
+      "$ref": "https://openmarketplaceprotocol.org/schemas/0.1/common.schema.json#/$defs/sig"
+    }
+  }
+}
