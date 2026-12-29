@@ -1048,6 +1048,7 @@ const HANDLERS = {
         Object.assign(next, {
           revision: b.revision, body: b, envelope: ctx.env, hash: ctx.hash, units_total: b.units_total,
           private: priv, links_checked: linksChecked, updated_at: at, updated_seq: seq,
+          published_at: at, // of this revision, by this node's clock: the envelope has its signer's, and updated_at moves with every contract
         });
         if (next.status === 'closed' && next.units_total > next.units_contracted) {
           next.status = 'open';

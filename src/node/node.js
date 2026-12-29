@@ -19,9 +19,15 @@ import { schemaId, bodyRef } from '../core/ids.js';
 import { receiptProblems } from '../core/payout.js';
 
 const iso = (t) => new Date(t).toISOString();
-export const SOFTWARE = { name: 'ompp-reference-node', version: '0.1.0' };
+export const SOFTWARE = { name: 'ompp-reference-node', version: '0.1.1' };
 
 export class OmppNode {
+  /**
+   * The questions a node of this class asks whoever runs it, by the names of the options: so that code which relies
+   * on one being asked can make sure of it, and need not find out by what a node lets through.
+   */
+  static ASKS = Object.freeze(['admit', 'shows']);
+
   /**
    * @param {object} o
    * @param {string} o.dataDir            directory for key, journal, documents, peer index
@@ -41,6 +47,14 @@ export class OmppNode {
    * @param {any} [o.key]
    * @param {number} [o.relayTimeoutMs]
    * @param {number} [o.syncTimeoutMs]
+   * @param {(ctx: any, more: {sidecar: any, now: number}) => (OmppError|null|undefined)} [o.admit]  what whoever runs this node
+   *   does not take. Asked about each new message for this node once it is authentic, authorised and valid, and before
+   *   anything is recorded. It gives the refusal, or nothing, at once (no promise), and can allow nothing that the protocol
+   *   refuses. Any other answer, an exception, or a change to the message refuses it as an internal error. It is not
+   *   asked about what is on record already: a journal can always be read again, whatever the operator takes today.
+   * @param {(record: any, origin: 'local'|'peer', where: 'search'|'lookup'|'feed'|'addressed') => boolean} [o.shows]  whether a
+   *   listing is shown now to anybody but its owner: asked each time somebody searches, looks one up or reads the feed, about
+   *   this node's own listings and those of peers, and each time an invited party reads one or its private section.
    */
   constructor(o) {
     this.o = o;
@@ -197,6 +211,21 @@ export class OmppNode {
     return signObject(r, this.key);
   }
 
+  /**
+   * What whoever runs this node says about a new message. Two answers are answers: nothing (`undefined` or `null`), and the
+   * refusal as an OmppError. Anything else is an error of the rule and is refused as an internal error, and logged: `false`,
+   * a word, a promise of an answer, an exception. The rule is handed a copy of the message: whatever it does to that, the
+   * message this node works on and answers for is the one that was sent, and a rule that changed its copy is an error of
+   * the rule as well. A rule can only narrow what this node takes; it can add nothing and alter nothing.
+   */
+  #asked(ctx, sidecar, now) {
+    const env = structuredClone(ctx.env);
+    const said = this.o.admit({ ...ctx, env, body: env.body, mandate: env.mandate ?? null }, { sidecar: sidecar === undefined ? undefined : structuredClone(sidecar), now });
+    if (said instanceof OmppError) throw said;
+    if (said !== undefined && said !== null) throw new Error(`the rule of the operator gave an answer that is neither nothing nor a refusal (${typeof said})`);
+    if (contentHash(env) !== ctx.hash) throw new Error('the rule of the operator changed the message it was asked about');
+  }
+
   #asOmpError(e) {
     if (e instanceof OmppError) return e;
     this.log('internal error', e);
@@ -220,6 +249,7 @@ export class OmppNode {
     let planned;
     try {
       planned = this.engine.plan(env, sidecar, now);
+      if (!planned.duplicate && this.o.admit) this.#asked(planned.ctx, sidecar, now);
     } catch (e) {
       const err = this.#asOmpError(e);
       return { http: err.status, body: { receipt: this.#rejected(env, err, now) } };
@@ -310,8 +340,13 @@ export class OmppNode {
         return { http: 200, body: { result: this.#relayView(rec, true) } };
       }
       if (result.$peers) return { http: 200, body: { result: { items: Object.entries(this.fed.peers).filter(([, p]) => p.did).map(([url, p]) => ({ did: p.did, url, name: p.name ?? null })) } } };
+      // The owner reads their own whatever is shown. Anybody else gets the answer there is for a listing without a private section.
+      // So does whoever has a contract about exactly this version: they need it to perform.
+      if (ctx.body.q === 'listing.private' && !this.#mayRead(ctx.principal, result.record.$sign)) fail('forbidden', 'no private section is available to you for this listing');
+      if (ctx.body.q === 'thread.get') this.#untitled(ctx.principal, result);
+      if (ctx.body.q === 'threads.list') for (const t of result.items) this.#untitled(ctx.principal, t);
       if (result.record?.$sign) result.record = signObject(result.record.$sign, this.key);
-      if (ctx.body.q === 'listings.addressed') result.items = result.items.map(({ $sign }) => this.#item($sign, now));
+      if (ctx.body.q === 'listings.addressed') result.items = result.items.filter(({ $sign }) => this.#shown($sign, 'local', 'addressed')).map(({ $sign }) => this.#item($sign, now));
       return { http: 200, body: { result } };
     } catch (e) {
       const err = this.#asOmpError(e);
@@ -361,14 +396,31 @@ export class OmppNode {
     return { host: this.host, origin: 'local', summary: summarise(record, now), record };
   }
 
-  #localRecord(rec, now) {
-    return signObject(this.engine.listingStatusRecord(rec, now), this.key);
+  // What cannot be asked is not shown.
+  #shown(record, origin, where) {
+    if (!this.o.shows) return true;
+    try { return this.o.shows(record, origin, where) === true; } catch (e) {
+      this.log('shows', e);
+      return false;
+    }
+  }
+
+  #mayRead(principal, record) {
+    return record.owner === principal || this.#shown(record, 'local', 'addressed')
+      || [...this.engine.state.contracts.values()].some((c) => c.listing_id === record.listing_id && c.listing.hash === record.listing_hash && [c.provider, c.customer].includes(principal));
+  }
+
+  // A conversation goes on, whatever becomes of its listing. How that is called now is told only while it is shown.
+  #untitled(principal, thread) {
+    const l = this.engine.state.listings.get(thread.listing_id);
+    if (l && thread.listing_title !== null && l.owner !== principal && !this.#shown(this.engine.listingStatusRecord(l, this.clock()), 'local', 'addressed')) Object.assign(thread, { listing_title: null, listing_status: null }, 'listing_hash' in thread ? { listing_hash: null } : {});
   }
 
   getListing(id) {
     const rec = this.engine.state.listings.get(id);
     if (!rec || !isPublic(rec)) return null; // an addressed listing answers like one that does not exist
-    return this.#item(this.engine.listingStatusRecord(rec, this.clock()), this.clock());
+    const record = this.engine.listingStatusRecord(rec, this.clock());
+    return this.#shown(record, 'local', 'lookup') ? this.#item(record, this.clock()) : null; // and so does one that is not shown
   }
 
   /** Public search over local listings and, with scope=network, the peer index. */
@@ -379,12 +431,12 @@ export class OmppNode {
       if (!isPublic(rec)) continue;
       const record = this.engine.listingStatusRecord(rec, now);
       const summary = summarise(record, now);
-      if (matches(summary, record, params)) items.push({ host: this.host, origin: 'local', summary, record: signObject(record, this.key) });
+      if (matches(summary, record, params) && this.#shown(record, 'local', 'search')) items.push({ host: this.host, origin: 'local', summary, record: signObject(record, this.key) });
     }
     if ((params.scope ?? 'network') === 'network') {
       for (const e of Object.values(this.fed.index)) {
         const summary = summarise(e.record, now);
-        if (matches(summary, e.record, params)) items.push({ host: e.host, origin: 'peer', fetched_at: e.fetched_at, summary, record: e.record });
+        if (matches(summary, e.record, params) && this.#shown(e.record, 'peer', 'search')) items.push({ host: e.host, origin: 'peer', fetched_at: e.fetched_at, summary, record: e.record });
       }
     }
     items.sort((a, b) => (a.summary.published_at < b.summary.published_at ? 1 : -1));
@@ -398,7 +450,7 @@ export class OmppNode {
     const changed = [...this.engine.state.listings.values()].filter((l) => l.updated_seq > after && isPublic(l)).sort((a, b) => a.updated_seq - b.updated_seq).slice(0, Math.min(limit, 500));
     return {
       node: this.did,
-      items: changed.map((l) => this.#localRecord(l, now)),
+      items: changed.map((l) => this.engine.listingStatusRecord(l, now)).filter((r) => this.#shown(r, 'local', 'feed')).map((r) => signObject(r, this.key)),
       next: changed.length ? changed.at(-1).updated_seq : after,
       head: this.journal.seq,
     };
@@ -629,7 +681,8 @@ export class OmppNode {
               r.accepted++;
             }
           }
-          if (!feed.items.length || feed.next === peer.cursor) break;
+          // A page can be empty and still have an end further on: of what is not shown there.
+          if (!(feed.next > peer.cursor)) break;
           peer.cursor = feed.next;
         }
         peer.last_ok = iso(this.clock());

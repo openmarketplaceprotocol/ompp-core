@@ -1,6 +1,6 @@
 {
   "name": "ompp-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open Marketplace Protocol (OMPP), the core: an MIT-licensed, self-hostable, agent-first protocol for offers and demand across independent marketplaces. Specification, schemas, test vectors, reference node and client. Holds no profile: profiles are packages of their own.",
   "license": "MIT",
   "private": true,
@@ -15,6 +15,7 @@
     "./server": "./src/node/server.js",
     "./profiles": "./src/profiles/index.js",
     "./rules": "./src/profiles/interface.js",
+    "./protocol": "./src/core/index.js",
     "./testing": "./test/helpers.js",
     "./testing/cases": "./test/case-runner.js",
     "./package.json": "./package.json"

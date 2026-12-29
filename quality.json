@@ -100,6 +100,10 @@
       "lines": 100,
       "branches": 100
     },
+    "src/core/index.js": {
+      "lines": 100,
+      "branches": 100
+    },
     "src/sdk/client.js": {
       "lines": 99,
       "branches": 99

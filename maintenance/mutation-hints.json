@@ -1,4 +1,13 @@
 {
+ "rule of the operator not applied": "operator-rule",
+ "rule of the operator asked about a repeated message": "operator-rule",
+ "anything but yes shows a listing": "operator-rule",
+ "another node stops at an empty page of the feed": "operator-rule",
+ "a private section read while it is not shown": "operator-rule",
+ "a party loses the private section of its contract": "operator-rule",
+ "a conversation tells how a listing is called that is not shown": "operator-rule",
+ "addressed listings are given whatever is shown": "operator-rule",
+ "a broken rule of the operator shows a listing": "operator-rule",
  "revoked guest still told of the closing": "gaps",
  "revoked guest can accept": "addressed",
  "addressed listing in the feed": "addressed",
@@ -132,5 +141,9 @@
  "record: no receipt where a payout was agreed": "payout",
  "record: receipt and record disagree": "payout",
  "record: a receipt by a key that is not the rail's": "payout",
- "result: unsigned": "profiles"
+ "result: unsigned": "profiles",
+ "an answer of a rule that is no answer is taken for none": "operator-rule",
+ "false is taken for no answer of a rule": "operator-rule",
+ "a rule that changed the message it was asked about goes on": "operator-rule",
+ "a rule is handed the message itself, not a copy": "operator-rule"
 }

@@ -170,7 +170,7 @@ export const mandateId = (mandate) => contentHash(mandate);
 /** Terms are identified by their content hash. */
 export const termsHash = (terms) => hashOf(terms);
 
-const SKEW = 300_000; // clocks may differ by this much (spec §5.2 row 9)
+export const SKEW = 300_000; // clocks may differ by this much (spec §5.2 row 9)
 
 /** What a mandate can be seen to lack for the message it came with, without asking the host (spec §6.3). */
 export function authorityProblems(env) {

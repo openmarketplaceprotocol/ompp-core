@@ -32,10 +32,24 @@ const C = 'src/sdk/client.js';
 const J = 'src/node/journal.js';
 const PAY = 'src/core/payout.js';
 const MONEY = 'src/core/money.js';
-const TESTS = ['profiles', 'core-rest', 'core-entry', 'payout', 'exact', 'shared-artifact', 'final-review', 'untried', 'gaps', 'review-findings', 'addressed', 'obligations', 'verification', 'use-cases', 'protocol-authz', 'protocol-negotiation', 'persistence', 'transitions', 'pairwise', 'composition'];
+const TESTS = ['operator-rule', 'profiles', 'core-rest', 'core-entry', 'payout', 'exact', 'shared-artifact', 'final-review', 'untried', 'gaps', 'review-findings', 'addressed', 'obligations', 'verification', 'use-cases', 'protocol-authz', 'protocol-negotiation', 'persistence', 'transitions', 'pairwise', 'composition'];
 
 /** [name, file, what is there, what takes its place, first test files to try] */
 const MUTATIONS = [
+  // what whoever runs a node does not take, and does not show (docs/around-a-node.md)
+  ['rule of the operator not applied', N, 'if (said instanceof OmppError) throw said;', 'if (said instanceof OmppError) return;'],
+  ['rule of the operator asked about a repeated message', N, 'if (!planned.duplicate && this.o.admit) this.#asked(', 'if (this.o.admit) this.#asked('],
+  ['an answer of a rule that is no answer is taken for none', N, 'if (said !== undefined && said !== null) throw new Error(', 'if (false) throw new Error('],
+  ['false is taken for no answer of a rule', N, 'if (said !== undefined && said !== null) throw new Error(', 'if (said) throw new Error('],
+  ['a rule that changed the message it was asked about goes on', N, 'if (contentHash(env) !== ctx.hash) throw new Error(', 'if (false) throw new Error('],
+  ['a rule is handed the message itself, not a copy', N, 'const env = structuredClone(ctx.env);', 'const env = ctx.env;'],
+  ['anything but yes shows a listing', N, 'try { return this.o.shows(record, origin, where) === true; }', 'try { return Boolean(this.o.shows(record, origin, where)); }'],
+  ['another node stops at an empty page of the feed', N, 'if (!(feed.next > peer.cursor)) break;', 'if (!feed.items.length || !(feed.next > peer.cursor)) break;'],
+  ['a private section read while it is not shown', N, "if (ctx.body.q === 'listing.private' && !this.#mayRead(", "if (false && !this.#mayRead("],
+  ['a party loses the private section of its contract', N, 'c.listing.hash === record.listing_hash && ', 'false && '],
+  ['a conversation tells how a listing is called that is not shown', N, "if (ctx.body.q === 'thread.get') this.#untitled(ctx.principal, result);", ''],
+  ['addressed listings are given whatever is shown', N, ".filter(({ $sign }) => this.#shown($sign, 'local', 'addressed'))", ''],
+  ['a broken rule of the operator shows a listing', N, "this.log('shows', e);\n      return false;", "this.log('shows', e);\n      return true;"],
   ['revoked guest still told of the closing', E, 'x.id !== exceptThread && this.canSeeListing(rec, x.counterparty)', 'x.id !== exceptThread'],
   ['revoked guest can accept', E, "if (!this.canSeeListing(rec, P)) fail('forbidden', 'this listing is no longer addressed", "if (false) fail('forbidden', 'this listing is no longer addressed"],
   ['addressed listing in the feed', N, '.filter((l) => l.updated_seq > after && isPublic(l))', '.filter((l) => l.updated_seq > after)'],

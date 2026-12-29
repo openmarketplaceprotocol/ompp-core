@@ -153,6 +153,8 @@ More: [release-readiness review](docs/security/release-readiness.md).
 | | |
 |---|---|
 | [docs/profile-interface.md](docs/profile-interface.md) | Profiles and the core: what a profile package may rely on, and how a node is told of one |
+| [docs/around-a-node.md](docs/around-a-node.md) | Building around a node: the entries of the package, the protocol's primitives, and the two questions a node asks whoever runs it |
+| [CHANGES.md](CHANGES.md) | What each release of the package changed, and what going from one to the other and back means |
 | [docs/related-work.md](docs/related-work.md) | Beckn, Kinetrade, UCP, A2A, MCP: licences and what was used (nothing copied) |
 | [docs/security/](docs/security/) · [SECURITY.md](SECURITY.md) | Threat model, release-readiness review, disclosure process |
 

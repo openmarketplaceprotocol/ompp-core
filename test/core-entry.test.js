@@ -177,3 +177,30 @@ test('a node started from the command line: by flags or by environment, it says 
   assert.ok(refused.exitCode === 2 && /refusing to start: .* is in use by process [0-9]+/.test(refused.stderr), String(refused.message));
   await kill(holder.child, 'SIGTERM');
 });
+
+test('the entry for the protocol\'s primitives gives the names its page lists, the very objects the node works with, and a list of message types nobody can change', async (t) => {
+  const protocol = await import('ompp-core/protocol');
+  assert.deepEqual(Object.keys(protocol).sort(), ['Key', 'MESSAGE_TYPES', 'OMPP_VERSION', 'OmppError', 'SKEW', 'buildEnvelope', 'canonicalize', 'contentHash', 'fail', 'hashOf', 'parseTime', 'sha256', 'signObject', 'termsHash', 'verifyObject']);
+  const inside = { ...(await import('../src/core/envelope.js')), ...(await import('../src/core/canonical.js')), ...(await import('../src/core/errors.js')), Key };
+  for (const name of Object.keys(protocol).filter((n) => n !== 'MESSAGE_TYPES')) assert.equal(protocol[name], inside[name], name);
+  assert.deepEqual([...protocol.MESSAGE_TYPES], inside.MESSAGE_TYPES);
+  assert.throws(() => protocol.MESSAGE_TYPES.push('made.up'), TypeError);
+  assert.deepEqual([protocol.OMPP_VERSION, protocol.SKEW, protocol.MESSAGE_TYPES.includes('listing.publish'), inside.MESSAGE_TYPES.includes('made.up')], ['0.1', 300_000, true, false]);
+
+  // signed with it, an object is taken by whoever checks with it, and by nobody for another key or after a change
+  const [key, other] = [protocol.Key.generate(), protocol.Key.generate()];
+  const signed = protocol.signObject({ ompp: protocol.OMPP_VERSION, object: 'made-up', said: 'SYNTHETIC' }, key);
+  assert.deepEqual([protocol.verifyObject(signed, key.did), protocol.verifyObject(signed, other.did), protocol.verifyObject({ ...signed, said: 'something else' }, key.did)], [true, false, false]);
+  assert.equal(protocol.contentHash(signed), protocol.hashOf(Object.fromEntries(Object.entries(signed).filter(([k]) => k !== 'sig'))));
+  assert.equal(protocol.sha256(protocol.canonicalize({ b: 1, a: 2 })), protocol.hashOf({ a: 2, b: 1 }));
+  const refusal = new protocol.OmppError('forbidden', 'not here', { reason: 'made-up' });
+  assert.deepEqual([refusal.status, refusal.toJSON().code, refusal.toJSON().details], [403, 'forbidden', { reason: 'made-up' }]);
+  assert.throws(() => protocol.fail('forbidden', 'not here'), protocol.OmppError);
+
+  // an envelope built with it is one a node takes
+  const nodes = await startNodes([{ name: 'alpha' }]);
+  t.after(nodes.stop);
+  const envelope = protocol.buildEnvelope({ key, type: 'participant.register', body: { display_name: 'made up', kind: 'person' }, aud: nodes.alpha.did });
+  const answer = await (await fetch(`${nodes.alpha.url}/ompp/v0/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ envelope }) })).json();
+  assert.deepEqual([answer.receipt.status, answer.receipt.message_hash], ['recorded', protocol.contentHash(envelope)]);
+});
